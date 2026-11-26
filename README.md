@@ -10,12 +10,44 @@ Run it on the computer whose connection you want to investigate. Its results des
 
 ## What it checks
 
-| Check | Evidence collected | What the result means |
-| --- | --- | --- |
-| DNS | Addresses returned by the operating system’s resolver | Whether the hostname could be resolved. A numeric IP address does not require DNS. |
-| TCP | Connection attempts and the selected IP address | Whether a connection could open to the requested port. |
-| TLS | Certificate verification and negotiated TLS details for HTTPS | Whether the selected endpoint completed a verified TLS connection for the requested hostname. |
-| HTTP | Response status and elapsed time | Whether an HTTP response arrived and whether its status needs investigation. |
+<!-- Separate row groups keep GitHub tables free of alternating row shading. -->
+<table>
+  <thead>
+    <tr>
+      <th scope="col" align="left">Check</th>
+      <th scope="col" align="left">Evidence collected</th>
+      <th scope="col" align="left">What the result means</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">DNS</td>
+      <td valign="top">Addresses returned by the operating system’s resolver</td>
+      <td valign="top">Whether the hostname could be resolved. A numeric IP address does not require DNS.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top">TCP</td>
+      <td valign="top">Connection attempts and the selected IP address</td>
+      <td valign="top">Whether a connection could open to the requested port.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top">TLS</td>
+      <td valign="top">Certificate verification and negotiated TLS details for HTTPS</td>
+      <td valign="top">Whether the selected endpoint completed a verified TLS connection for the requested hostname.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top">HTTP</td>
+      <td valign="top">Response status and elapsed time</td>
+      <td valign="top">Whether an HTTP response arrived and whether its status needs investigation.</td>
+    </tr>
+  </tbody>
+</table>
 
 The report includes check durations, errors, findings, and suggested next steps. An HTTP 404 or 503 means an HTTP server responded; the diagnostic rules flag the response for investigation without calling it a DNS or TCP failure. A timeout is reported as a timeout, with its cause left open when the evidence cannot establish it.
 
@@ -63,14 +95,50 @@ Leave it running. In a second PowerShell window, open the same project folder an
 .\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/slow --timeout 0.5
 ```
 
-| Lab scenario | Expected interpretation |
-| --- | --- |
-| `/` returns 200 | The service returned a successful HTTP response. |
-| `/missing` returns 404 | The server responded; investigate the requested path. |
-| `/error` returns 503 | The server responded with a service-unavailable status. |
-| `/redirect` returns 302 | A redirect was received. The tool reports it without following it. |
-| `/slow` with a half-second timeout | The HTTP stage times out; the lab deliberately delays its response for two seconds. |
-| Stop the lab with Ctrl+C, then rerun `/` | The TCP attempt should be refused if no other process is listening on that port. |
+<table>
+  <thead>
+    <tr>
+      <th scope="col" align="left">Lab scenario</th>
+      <th scope="col" align="left">Expected interpretation</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>/</samp> returns 200</td>
+      <td valign="top">The service returned a successful HTTP response.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>/missing</samp> returns 404</td>
+      <td valign="top">The server responded; investigate the requested path.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>/error</samp> returns 503</td>
+      <td valign="top">The server responded with a service-unavailable status.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>/redirect</samp> returns 302</td>
+      <td valign="top">A redirect was received. The tool reports it without following it.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>/slow</samp> with a half-second timeout</td>
+      <td valign="top">The HTTP stage times out; the lab deliberately delays its response for two seconds.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top">Stop the lab with Ctrl+C, then rerun <samp>/</samp></td>
+      <td valign="top">The TCP attempt should be refused if no other process is listening on that port.</td>
+    </tr>
+  </tbody>
+</table>
 
 The lab listens only on `127.0.0.1` and does not serve files from your computer. These HTTP examples intentionally skip TLS. Rerun the same target after correcting a fault and compare the new report with the old one.
 
@@ -92,11 +160,32 @@ Every check has a status:
 
 Findings connect this evidence to an explanation and a next step. The overall outcome is `ok` or `attention`.
 
-| Exit code | Meaning |
-| --- | --- |
-| `0` | The run completed without warning or error findings. |
-| `1` | The run completed and its findings need attention. |
-| `2` | Invalid input, an invalid option, or a setup/report-writing error prevented normal completion. |
+<table>
+  <thead>
+    <tr>
+      <th scope="col" align="left">Exit code</th>
+      <th scope="col" align="left">Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>0</samp></td>
+      <td valign="top">The run completed without warning or error findings.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>1</samp></td>
+      <td valign="top">The run completed and its findings need attention.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>2</samp></td>
+      <td valign="top">Invalid input, an invalid option, or a setup/report-writing error prevented normal completion.</td>
+    </tr>
+  </tbody>
+</table>
 
 In PowerShell, inspect the most recent command’s exit code with `$LASTEXITCODE`.
 
@@ -112,16 +201,62 @@ URL query values are redacted from saved reports, and URL fragments are omitted.
 
 ## Project layout
 
-| Path | Purpose |
-| --- | --- |
-| `main.py` | Command-line entry point and report output. |
-| `diagnostics/` | Target parsing, evidence models, checks, and the diagnostic runner. |
-| `analyzer/rules.py` | Explanations based on measured evidence. |
-| `lab/server.py` | Reproducible local HTTP scenarios. |
-| `tests/` | Automated checks for behavior and error cases. |
-| `docs/` | Windows setup and architecture explanations. |
-| `reports/` | Generated reports, excluded from version control. |
-| `requirements.txt` | Documents that this version has no third-party Python dependencies. |
+<table>
+  <thead>
+    <tr>
+      <th scope="col" align="left">Path</th>
+      <th scope="col" align="left">Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>main.py</samp></td>
+      <td valign="top">Command-line entry point and report output.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>diagnostics/</samp></td>
+      <td valign="top">Target parsing, evidence models, checks, and the diagnostic runner.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>analyzer/rules.py</samp></td>
+      <td valign="top">Explanations based on measured evidence.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>lab/server.py</samp></td>
+      <td valign="top">Reproducible local HTTP scenarios.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>tests/</samp></td>
+      <td valign="top">Automated checks for behavior and error cases.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>docs/</samp></td>
+      <td valign="top">Windows setup and architecture explanations.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>reports/</samp></td>
+      <td valign="top">Generated reports, excluded from version control.</td>
+    </tr>
+  </tbody>
+  <tbody>
+    <tr>
+      <td valign="top"><samp>requirements.txt</samp></td>
+      <td valign="top">Documents that this version has no third-party Python dependencies.</td>
+    </tr>
+  </tbody>
+</table>
 
 See [Architecture](docs/ARCHITECTURE.md) to understand the flow and the evidence format.
 
