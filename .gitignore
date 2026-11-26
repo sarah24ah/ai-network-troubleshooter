@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local diagnostics can contain private hostnames and URL paths.
+/reports/*
+!/reports/.gitkeep
