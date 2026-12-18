@@ -4,6 +4,9 @@ services:
     runtime: python
     plan: free
     autoDeployTrigger: "off"
+    envVars:
+      - key: APPROVED_HOSTS
+        value: sarah24ah.github.io
     buildCommand: pip install -r requirements-cloud.txt
     startCommand: gunicorn cloud_app:app --bind 0.0.0.0:$PORT --workers 1 --worker-class gthread --threads 6 --timeout 45 --no-control-socket
     healthCheckPath: /healthz

@@ -20,3 +20,9 @@ node pages/test.cjs
 ```
 
 Publish only the seven files inside the generated `dist/` directory to the root of the `gh-pages` branch. In GitHub Pages settings choose **Deploy from a branch**, then **gh-pages** and **/ (root)**. The static dashboard uses relative paths so it can be hosted under the project URL.
+
+## Link the Python service
+
+After verifying your own Render deployment, build with `python3 pages/build.py --cloud-origin https://YOUR-SERVICE.onrender.com`, replacing the example with the exact lowercase HTTPS origin assigned by Render. Rerun the interaction tests and publish the generated files. **Open full diagnostics** navigates to the hosted dashboard. Its API stays on the same origin as the Python service. The link never passes the typed hostname, token or results, and page load does not wake the service.
+
+Before retiring or renaming the service, rebuild without the option and republish to remove the link. Check the public page before releasing the hostname.

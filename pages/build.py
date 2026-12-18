@@ -1,6 +1,8 @@
 """Build an isolated, static GitHub Pages tree from the dashboard's shared assets."""
+import argparse
 import json
 from pathlib import Path
+import re
 import shutil
 import sys
 
@@ -9,7 +11,12 @@ sys.path.insert(0, str(ROOT))
 from lab.samples import demo_reports
 
 
-def build():
+def build(cloud_origin=None):
+    config = {"mode": "browser", "demos": demo_reports()}
+    if cloud_origin is not None:
+        if not re.fullmatch(r"https://[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.onrender\.com", cloud_origin):
+            raise ValueError("Expected an HTTPS Render origin without a port, path or trailing slash.")
+        config["cloudOrigin"] = cloud_origin
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
     web = ROOT / "web"
@@ -26,7 +33,7 @@ def build():
               "script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
     markup = markup.replace("<title>", f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n  <title>')
     (out / "index.html").write_text(markup, encoding="utf-8")
-    (out / "config.json").write_text(json.dumps({"mode": "browser", "demos": demo_reports()}), encoding="utf-8")
+    (out / "config.json").write_text(json.dumps(config), encoding="utf-8")
     (out / ".nojekyll").write_bytes(b"")
     expected = {"index.html", "app.js", "browser.js", "mark.svg", "style.css", "config.json", ".nojekyll"}
     if {p.name for p in out.iterdir()} != expected:
@@ -35,4 +42,6 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cloud-origin", help="Verified Render origin for the full diagnostics link")
+    build(parser.parse_args().cloud_origin)

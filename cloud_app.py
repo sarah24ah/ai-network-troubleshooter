@@ -8,7 +8,7 @@ from threading import BoundedSemaphore
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
-from cloud_policy import BlockedTarget, RunBudget, approved_target, hostname, require_public
+from cloud_policy import BlockedTarget, RunBudget, approved_target, endpoint, hostname, require_public
 from diagnostics.runner import run_diagnostics
 from lab.samples import demo_reports
 
@@ -74,7 +74,8 @@ def create_app():
 
     @app.get("/api/config")
     def config():
-        return jsonify(mode="cloud", hosts=hosts, token=token, demos=demo_reports())
+        return jsonify(mode="cloud", hosts=hosts, urls={h: endpoint(h) for h in hosts},
+                       token=token, demos=demo_reports())
 
     @app.post("/api/run")
     def run():
@@ -83,6 +84,8 @@ def create_app():
         if (request.headers.get("Origin") != origin or request.host != origin.split("://")[1]
                 or request.headers.get("X-Dashboard-Token") != token):
             return jsonify(error="Refresh the dashboard at its original web address and try again."), 403
+        if request.query_string:
+            return jsonify(error="Do not include query parameters."), 400
         if request.mimetype != "application/json":
             return jsonify(error="Expected a JSON request."), 415
         if request.content_length is None or request.content_length > app.config["MAX_CONTENT_LENGTH"]:

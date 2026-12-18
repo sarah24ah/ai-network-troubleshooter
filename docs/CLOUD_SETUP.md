@@ -4,6 +4,8 @@ The cloud edition runs one Flask web service with Gunicorn. Visitors use a brows
 
 ## Deploy from a release branch
 
+For this project, [open the Render deployment for `cloud-dashboard`](https://render.com/deploy?repo=https://github.com/sarah24ah/ai-network-troubleshooter/tree/cloud-dashboard). Check that the preview lists a single free Python web service and no other resources. For a no-charge deployment, use a free workspace without a payment method. Bandwidth and build overages can incur charges when billing is enabled. A free service can sleep after 15 minutes of inactivity and take about a minute to resume.
+
 1. Confirm that the release branch contains `cloud_app.py`, `web/`, `render.yaml` and `requirements-cloud.txt` at the project root.
 2. In the Render dashboard, create a **Blueprint**. Connect the repository and choose the branch containing these files. Set the Blueprint path to `render.yaml`.
 3. Review the proposed web service. The included configuration requests the free plan and disables automatic deploys. Check plan availability and any applicable workspace usage charges before proceeding.
@@ -34,6 +36,8 @@ Set the health check path to `/healthz`. Use one instance, choose the free plan 
 
 Render supplies `RENDER_EXTERNAL_HOSTNAME`. The application uses this public hostname as its first approved target and expects requests from its HTTPS origin. The web service can therefore check its own home page. It does not run network tests automatically.
 
+The Blueprint adds `sarah24ah.github.io` to `APPROVED_HOSTS`. This name maps to the fixed path `/ai-network-troubleshooter/` for the portfolio site. Other approved names use the root path. For a manual deployment, set the same environment variable to enable this site. Forks should remove or replace this setting and update project links before deploying.
+
 - **APPROVED_HOSTS** is an optional comma-separated list of additional hostnames you own or have permission to test. Use lowercase ASCII DNS names without paths, wildcards, credentials or ports. All approved names are visible to visitors. The service accepts up to 20 names including its own.
 - **PUBLIC_ORIGIN** optionally specifies the exact HTTPS origin used by visitors, for example `https://diagnostics.example.org` after configuring that custom domain. Use a single canonical address. The origin must match the address in the browser. Add the custom hostname to `APPROVED_HOSTS` if it should also be a target.
 
@@ -41,7 +45,7 @@ Apply configuration changes by restarting or redeploying. Without any configured
 
 ## Request limits
 
-The cloud API accepts only the HTTPS home page on port 443 and a two- or five-second timeout per stage. The runner checks every resolved address and rejects a mixed result containing any restricted address. It connects only to checked addresses and does not follow redirects.
+The cloud API allows a single fixed HTTPS page per approved hostname on port 443 and a two- or five-second timeout per stage. The runner checks every resolved address and rejects a mixed result containing any restricted address. It connects only to checked addresses and does not follow redirects.
 
 The service permits two simultaneous diagnostics, up to six runs per target and 15 runs in total per rolling minute. The limits are shared by all visitors to a single process. Keep this one-worker configuration unless replacing the in-memory limits and startup token with coordinated controls. A restart clears the counters and refreshes the token. Visitors with an old tab may need to refresh.
 
@@ -50,6 +54,7 @@ The token and origin check reduce cross-site submissions. They are not user auth
 ## Release checks
 
 - Open `/healthz` and confirm an HTTP 200 response with status `ok`.
+- Test the project site and check that the result shows the complete project path. Only after validating the assigned service URL, [enable the link on GitHub Pages](../pages/README.md#link-the-python-service).
 - From the public URL, confirm **Cloud server** appears. Open **Approved targets** and test the service hostname. Inspect the DNS, TCP, TLS and HTTP evidence. A cold start or policy error should be investigated before sharing the link.
 - Enter `localhost`. The app should reject the request without a network probe.
 - Switch to Demo and choose **Expired certificate**. The report should show simulated evidence and a skipped HTTP check.

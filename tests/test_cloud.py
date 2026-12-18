@@ -13,7 +13,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from cloud_policy import BlockedTarget, RunBudget, approved_target, hostname, require_public
+from cloud_policy import PROJECT_HOST, PROJECT_URL, BlockedTarget, RunBudget, approved_target, hostname, require_public
 from diagnostics.models import CheckResult
 from diagnostics.runner import run_diagnostics
 from lab.server import LabHandler, LabServer
@@ -25,6 +25,15 @@ OTHER = {"ip": "2606:4700:4700::1111", "family": "IPv6"}
 
 
 class PolicyTests(unittest.TestCase):
+    def test_project_url_is_pinned_and_requires_approval(self):
+        with self.assertRaises(BlockedTarget):
+            approved_target(PROJECT_HOST, (HOST,))
+        self.assertEqual(approved_target(PROJECT_HOST, (PROJECT_HOST,)),
+                         "https://sarah24ah.github.io/ai-network-troubleshooter/")
+        for suffix in ("/other", "/?q=abc", "/../", ":8080", "/#anything"):
+            with self.assertRaises(ValueError):
+                approved_target(PROJECT_HOST + suffix, (PROJECT_HOST,))
+
     def test_approved_origin_is_reconstructed(self):
         for raw in (HOST, HOST.upper(), ORIGIN, ORIGIN + "/", ORIGIN + ":443/"):
             self.assertEqual(approved_target(raw, (HOST,)), ORIGIN + "/")
@@ -114,6 +123,24 @@ class CloudAPITests(unittest.TestCase):
         with patch.dict(os.environ, {k: "" for k in self.env}):
             client = self.create().test_client()
         self.assertEqual(client.get("/api/config").get_json()["hosts"], [])
+
+    def test_project_page_destination_and_same_origin_api(self):
+        with patch.dict(os.environ, {**self.env, "APPROVED_HOSTS": PROJECT_HOST}):
+            client = self.create().test_client()
+        config = client.get("/api/config", base_url=ORIGIN).get_json()
+        self.assertEqual(config["urls"], {HOST: ORIGIN + "/", PROJECT_HOST: PROJECT_URL})
+        headers = {"X-Dashboard-Token": config["token"], "Origin": ORIGIN}
+        with patch("cloud_app.run_diagnostics", side_effect=BlockedTarget("fixture")) as runner:
+            preflight = client.options("/api/run", base_url=ORIGIN, headers={"Origin": "https://" + PROJECT_HOST})
+            self.assertNotIn("Access-Control-Allow-Origin", preflight.headers)
+            self.assertEqual(self.post(PROJECT_HOST, client=client, headers={
+                **headers, "Origin": "https://" + PROJECT_HOST}).status_code, 403)
+            response = client.post("/api/run?x=1", base_url=ORIGIN, headers=headers,
+                                   json={"target": PROJECT_HOST, "timeout": 5})
+            self.assertEqual(response.status_code, 400)
+            runner.assert_not_called()
+            self.post(PROJECT_HOST, client=client, headers=headers)
+            runner.assert_called_once_with(PROJECT_URL, 5, address_policy=require_public)
 
     def test_invalid_target_does_not_start_runner(self):
         with patch("cloud_app.run_diagnostics") as runner:

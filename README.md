@@ -4,6 +4,8 @@ When a website won’t open, which step failed? This Python dashboard checks one
 
 **Python 3.11+ · Flask and Gunicorn for hosting · No API keys**
 
+Project by [@sarah24ah](https://github.com/sarah24ah) · [Open the browser dashboard](https://sarah24ah.github.io/ai-network-troubleshooter/)
+
 Explanations come from transparent rules in [analyzer/rules.py](analyzer/rules.py). This version does not call a language model. All interface assets are bundled, and you can use the local lab offline.
 
 ## GitHub Pages edition
@@ -14,7 +16,7 @@ The [browser edition](pages/README.md) supports live public DNS queries using Go
 
 The cloud edition serves the dashboard and API together. Visitors need only a browser. Choose an **Approved target** and select **Run diagnostics** to check the site from the hosting server. Switch to **Demo** to explore six simulated outcomes without making a diagnostic request. Expand a check to inspect its evidence, reopen earlier results through **History**, or choose **Export JSON**.
 
-The cloud API accepts approved HTTPS home pages on port 443. Its default target on Render is the dashboard’s own public hostname. Operators can add domains they are authorized to test. For other URLs or troubleshooting a particular computer’s connection, use the local edition.
+The cloud API checks fixed HTTPS pages on port 443. The Render configuration enables this project's GitHub Pages address and the deployed service's own public hostname. Operators can add domains they are authorized to test. For other URLs or troubleshooting a particular computer’s connection, use the local edition.
 
 The [deployment guide](docs/CLOUD_SETUP.md) covers the [Render Blueprint](render.yaml), target configuration, release checks and rollback. The [cloud entry point](cloud_app.py) is separate from the local lab.
 
@@ -73,7 +75,7 @@ Use the tool only for services you have permission to check. Both local servers 
 
 The checks use separate connections to the IP selected by TCP. They do not follow redirects, render pages, copy browser proxy settings, send sign-in cookies or change network configuration. A successful header response cannot establish that an entire page works.
 
-The cloud API accepts only a hostname or its HTTPS root URL. The local edition sends query strings to the target and masks them in reports. Fragments are omitted. Avoid credentials and sensitive URLs. Review the hostname, path, addresses and system details before sharing an export.
+The cloud API accepts only an approved hostname or its HTTPS root URL. The server chooses the page. The local edition sends query strings to the target and masks them in reports. Fragments are omitted. Avoid credentials and sensitive URLs. Review the hostname, path, addresses and system details before sharing an export.
 
 ## Development and validation
 

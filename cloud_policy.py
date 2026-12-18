@@ -24,6 +24,16 @@ _EXCLUDED = tuple(ip_network(n) for n in (
 ))
 _UNICAST_V6 = ip_network("2000::/3")
 
+# This is a project site. A request to the account root can return an unrelated
+# page or 404. The hostname still has to be enabled in APPROVED_HOSTS.
+PROJECT_HOST = "sarah24ah.github.io"
+PROJECT_URL = "https://" + PROJECT_HOST + "/ai-network-troubleshooter/"
+
+
+def endpoint(host: str) -> str:
+    """Resolve a pre-approved name to a fixed, operator-controlled URL."""
+    return PROJECT_URL if host == PROJECT_HOST else "https://" + host + "/"
+
 
 def hostname(value: str) -> str:
     name = value.strip().lower()
@@ -46,8 +56,8 @@ def approved_target(raw: str, hosts: tuple[str, ...]) -> str:
     expected = target.host
     if raw.lower() not in {prefix + expected + suffix for prefix in ("", "https://")
                             for suffix in ("", "/", ":443", ":443/")}:
-        raise ValueError("Cloud tests use the HTTPS home page on port 443. Enter just the hostname.")
-    return "https://" + expected + "/"
+        raise ValueError("Cloud tests use fixed HTTPS pages on port 443. Enter just the hostname.")
+    return endpoint(expected)
 
 
 def require_public(addresses: list[dict]) -> None:

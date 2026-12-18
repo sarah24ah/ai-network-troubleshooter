@@ -48,6 +48,14 @@ async function test() {
   }
   await wait();
   assert.equal($("connection-text").textContent, "Browser edition");
+  const {cloudOrigin} = JSON.parse(read("config.json"));
+  assert.equal($("switch-edition").hidden, !cloudOrigin);
+  if (cloudOrigin) {
+    assert.equal($("edition-link").href, cloudOrigin + "/");
+    assert.equal($("edition-link").rel, "noreferrer");
+    assert.equal($("edition-link").textContent, "Open full diagnostics");
+  }
+  assert.equal(calls.length, 1);
   $("demo").click();
   assert.equal($("scenario").options.length, 6);
   assert.equal(calls.length, 1);

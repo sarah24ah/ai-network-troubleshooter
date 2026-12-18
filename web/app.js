@@ -118,7 +118,10 @@ const inBrowser = () => config?.mode === "browser";
 const locationLabel = () => inBrowser() ? "Browser edition" : isCloud() ? "Cloud server" : "Running locally";
 
 function targetOption(host) {
-  const button = el("button", "option", tag("pass", "HTTPS"), labels(host, inBrowser() ? (host === globalThis.pagesDiagnostics.siteHost ? "Check this dashboard" : "Check the GitHub API") : "Test the home page"), icon("globe"));
+  const detail = inBrowser()
+    ? (host === globalThis.pagesDiagnostics.siteHost ? "Check this dashboard" : "Check the GitHub API")
+    : (config.urls?.[host] || "Test the home page");
+  const button = el("button", "option", tag("pass", "HTTPS"), labels(host, detail), icon("globe"));
   button.onclick = () => {
     $("lab").close();
     $("target").value = host;
@@ -127,12 +130,24 @@ function targetOption(host) {
   return button;
 }
 
+function editionLink(url, title, note) {
+  $("edition-link").href = url;
+  $("edition-link").textContent = title;
+  $("edition-info").textContent = note;
+  $("switch-edition").hidden = false;
+}
+
 function configureDashboard() {
   $("guide-button").disabled = false;
   $("guide-footer").disabled = false;
   $("lab-button").hidden = false;
   if (inBrowser()) {
     const pages = globalThis.pagesDiagnostics;
+    // Only navigate on click. Never forward input, report data or the dashboard token.
+    if (/^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.onrender\.com$/.test(config.cloudOrigin || "")) {
+      editionLink(config.cloudOrigin + "/", "Open full diagnostics",
+        "Check DNS, TCP, TLS and HTTPS from a server. The first visit may take a minute.");
+    }
     $("location").textContent = "Browser edition · Rule-based analysis";
     $("target-label").textContent = "Public hostname";
     $("target").placeholder = pages.siteHost;
@@ -161,23 +176,26 @@ function configureDashboard() {
     return;
   }
   $("location").textContent = "Cloud diagnostics · Rule-based analysis";
+  editionLink("https://sarah24ah.github.io/ai-network-troubleshooter/", "Open browser checks",
+    "Look up another public hostname or test from this browser.");
   $("target-label").textContent = "Approved hostname";
   $("target").placeholder = config.hosts[0] || "No hosts configured";
+  $("target").value = config.hosts.includes("sarah24ah.github.io") ? "sarah24ah.github.io" : (config.hosts[0] || "");
   $("target").maxLength = 300;
   $("timeout").replaceChildren(new Option("2 sec", "2"), new Option("5 sec", "5"));
   $("timeout").value = "5";
-  $("hint").textContent = "Tests run from the cloud server. Only approved HTTPS home pages are available.";
+  $("hint").textContent = "Checks run from the cloud server. Choose an approved site to test its fixed HTTPS page.";
   $("approved-hosts").replaceChildren(...config.hosts.map(host => new Option(host, host)));
   $("lab-button").replaceChildren(icon("globe"), "Approved targets");
   $("lab-title").textContent = "Approved targets";
   $("lab-intro").textContent = config.hosts.length
-    ? "Select a hostname to test its HTTPS home page from the cloud server."
+    ? "Choose a hostname to test the listed HTTPS page from the cloud server."
     : "No targets are configured. Select Demo to explore example reports.";
   $("lab-options").replaceChildren(...config.hosts.map(targetOption));
-  $("guide-intro").textContent = "Choose an approved hostname. The cloud server checks its HTTPS home page on port 443. Each stage has its own time limit.";
+  $("guide-intro").textContent = "Choose an approved hostname. The cloud server tests the listed page over HTTPS on port 443. Each stage has its own time limit.";
   $("guide-dns").textContent = "The cloud resolver looks up the hostname. A restricted address stops the test before a connection opens.";
   $("guide-sources").textContent = "Live cloud results measure the server’s connection. Your Wi-Fi, personal DNS settings and local firewall are outside this test. Demo reports use fictional data.";
-  $("guide-privacy").textContent = "The app sends your chosen hostname to the server. Results stay in this tab until you refresh it or clear History. Review hostnames and public addresses before sharing exports.";
+  $("guide-privacy").textContent = "The server receives the approved hostname and timeout. The hosting provider may log request metadata. Report history stays in this tab until you refresh or clear it. Review addresses before sharing exports.";
   if (!config.hosts.length) demo = true;
 }
 
@@ -386,9 +404,17 @@ $("timeout").onchange = markPrevious;
 $("form").onsubmit = async event => {
   event.preventDefault();
   if (running || demo || !config) return;
-  const target = $("target").value.trim();
+  let target = $("target").value.trim();
   const timeout = Number($("timeout").value);
   if (!target) return showError("Enter one hostname or URL to start.");
+  if (isCloud()) {
+    // Avoid sending an accidentally pasted private name, path or credential to the host.
+    target = target.toLowerCase().replace(/^https:\/\//, "").replace(/(:443)?\/$|:443$/, "");
+    if (!config.hosts.includes(target)) {
+      markPrevious();
+      return showError("Choose an approved hostname. Other names, paths and credentials stay in this browser.");
+    }
+  }
   liveReport = null;
   previous = false;
   running = true;
@@ -459,7 +485,7 @@ function showHistory() {
       demo = false;
       liveReport = item;
       // Never reconstruct a request from a query-redacted report.
-      $("target").value = item.source === "browser" ? item.target.host : item.target.query_redacted ? "" : item.target.url;
+      $("target").value = ["browser", "cloud"].includes(item.source) ? item.target.host : item.target.query_redacted ? "" : item.target.url;
       $("timeout").value = String(item.timeout_seconds_per_stage);
       showError();
       render();
