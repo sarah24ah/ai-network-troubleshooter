@@ -1,0 +1,22 @@
+# GitHub Pages edition
+
+The public dashboard runs in a browser. It does not run Flask, request login credentials or send anything on page load beyond fetching its own static assets.
+
+- **Live test** sends a public hostname to Google Public DNS for A and AAAA records. Use only public DNS names. The system resolver can return different results.
+- **HTTPS targets** checks the current project URL or the GitHub API root with a browser HEAD request. The browser selects its own route. The addresses in the DNS results are not forced on the connection.
+- **TCP and TLS** durations use browser resource timings when exposed. A reused connection, a different transport or missing timing data leaves the stage unmeasured. The browser edition cannot inspect certificate details.
+- **Demo** uses six synthetic reports generated from the Python rule engine. History and exports preserve the source of live results. No API key or cloud backend is required.
+
+Use the desktop app for direct checks on a computer or the Flask app for approved server-side measurements.
+
+## Development
+
+From the project root run the following commands. Node and jsdom are only needed for the optional interaction tests.
+
+```sh
+python3 pages/build.py
+npm install --no-save --no-package-lock --ignore-scripts jsdom@26
+node pages/test.cjs
+```
+
+Publish only the seven files inside the generated `dist/` directory to the root of the `gh-pages` branch. In GitHub Pages settings choose **Deploy from a branch**, then **gh-pages** and **/ (root)**. The static dashboard uses relative paths so it can be hosted under the project URL.

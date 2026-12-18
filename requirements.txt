@@ -1,3 +1,2 @@
-# Phase-two diagnostic core uses Python 3.11+ standard-library modules only.
-# No third-party runtime or test packages are required for this version.
-# Future optional AI/UI dependencies will be added when those features exist.
+# Local CLI and desktop dashboard use only the Python 3.11+ standard library.
+# The optional hosted edition uses requirements-cloud.txt.

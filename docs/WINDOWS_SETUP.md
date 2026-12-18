@@ -1,155 +1,75 @@
 # Windows setup
 
-This guide takes you from the GitHub files to your first diagnostic report. Use PowerShell for these commands. You do not need administrator access for the project commands, and you do not need to change PowerShell’s execution policy.
+You need Python 3.11 or newer, a recent browser such as Edge, and the extracted project. Git, Node.js, a virtual environment and pip installs are unnecessary. The dashboard runs as a local Python process. It loads no model into memory.
 
-## 1. Check Python and Git
+## 1. Extract the ZIP
 
-```powershell
-python --version
-git --version
-```
+Right-click the ZIP in File Explorer and select **Extract All**. Choose a fresh folder, separate from any existing project checkout. Open the extracted folder until you see **Start_Dashboard.bat**, **dashboard.py**, **main.py** and the **web** folder together.
 
-Use Python 3.11 or newer. If PowerShell says Python was not found, also try:
+To open PowerShell in this folder, click the File Explorer address bar, type `powershell` and press Enter. Leave the project files together.
+
+## 2. Check or install Python
+
+In PowerShell, run the following command.
 
 ```powershell
 py --version
 ```
 
-If neither command finds Python, install it from the [official Python Windows downloads page](https://www.python.org/downloads/windows/). Install Git from [Git for Windows](https://git-scm.com/downloads/win) if `git --version` fails. After an installation, close PowerShell and open a fresh window so it can see changes to the executable search path.
+If the command is unavailable, try `python --version`. If either prints Python 3.11 or newer, continue to step 3.
 
-Visual Studio Code is optional for running the tool. You can install it from [the official download page](https://code.visualstudio.com/download) when you want to read or edit the source.
+If Python is missing or too old, use the [official Windows downloads](https://www.python.org/downloads/windows/).
 
-## 2. Download the project
-
-Choose a folder for your projects. For example, these commands create a `Projects` folder under your Windows user folder and download the repository there:
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\Projects"
-Set-Location "$env:USERPROFILE\Projects"
-git clone https://github.com/sarah24ah/ai-network-troubleshooter.git
-Set-Location ai-network-troubleshooter
-```
-
-If you already cloned it, open that existing folder instead and update it:
+1. Choose the **Python install manager**, download its MSIX installer, open it and choose **Install**.
+2. Close PowerShell and reopen it in the extracted project folder.
+3. Install Python 3.13 and verify it with the following commands.
 
 ```powershell
-git pull --ff-only
+py install 3.13
+py -3.13 --version
 ```
 
-If Git reports local changes or a conflict, keep those files and inspect the message before proceeding. Do not delete your work to make the update succeed.
+If an older launcher treats `install` as a filename, use `pymanager install 3.13` with the install manager. Alternatively, choose a standard Python 3.13 **Windows installer** for your system type from the official page. For a standard installer, select **Add python.exe to PATH** if offered, then **Install Now**. Reopen PowerShell and check the version again.
 
-Confirm that you are in the correct folder:
+## 3. Launch the dashboard
+
+Double-click **Start_Dashboard.bat**. It looks for a compatible Python interpreter and starts the dashboard. You can also launch it directly in PowerShell.
 
 ```powershell
-Get-Location
-Get-ChildItem
+py -3 dashboard.py
 ```
 
-You should see `main.py`, `README.md`, and the `diagnostics` folder.
+If only `python` works, run `python dashboard.py`. If you have several Python versions, you can explicitly select the installed one with `py -3.13 dashboard.py`.
 
-## 3. Create the project’s Python environment
+A terminal prints two local addresses. Your browser should open **Dashboard** automatically. Otherwise copy the complete address on the **Dashboard** line, including the port, into Edge or Chrome. The **Local lab** line points to a separate test service. Ports may change when you restart the app.
+
+Keep the terminal open. Closing a tab leaves the Python process running. To stop both servers, select the terminal and press **Ctrl+C**. If a batch prompt asks whether to terminate, type **Y** and press Enter.
+
+## 4. Try a real local check
+
+1. Choose **Working service** in the Local test lab panel. You should see **Live · Local lab** and **HTTP 200**. The IP is supplied directly, so DNS needs no lookup. TLS is skipped for this plain HTTP service.
+2. Open **Local lab** and choose **Service unavailable**. Look for HTTP 503, a connected TCP stage and a recommendation. These results come from actual requests to your local server.
+3. Select **Demo** and choose **Expired certificate**. The simulated TLS failure blocks HTTP. The demo banner and exported JSON identify this example as simulated.
+4. Return to **Live test**, enter an authorized hostname or URL, then select **Run diagnostics**. Each stage can take up to the selected timeout. Expand the rows for the evidence.
+
+History is temporary. Use **Export JSON** before refreshing or closing the tab to keep a report. Your browser controls the download location.
+
+## Troubleshooting
+
+- **Python opens the Microsoft Store.** Try `py --version` and finish the installation in step 2 if needed.
+- **The launcher closes immediately.** Open PowerShell in the folder and run the launch command there to see the error. Use `Get-ChildItem` to confirm you can see `dashboard.py`.
+- **A file or module is missing.** Extract the full ZIP again into a fresh folder. Opening `web/index.html` directly cannot run the Python checks.
+- **A browser tab cannot connect.** Check that the terminal is still running. Open its latest Dashboard URL exactly as printed, including `http://127.0.0.1` and the port. Avoid a bookmarked address from a previous run.
+- **The default browser does not open.** Run `py -3 dashboard.py --no-browser` and paste the printed Dashboard URL into your browser.
+- **A port is occupied.** Run `py -3 dashboard.py --port 0` to select a free port automatically.
+- **A site fails but the lab works.** Review the failed stage, verify the hostname and compare proxy or VPN settings. Keep certificate verification enabled.
+- **A test is already running.** Wait for the other tab’s test to finish. Only one diagnostic runs at a time.
+
+## Optional checks for development
 
 ```powershell
-python -m venv .venv
+py -3 -m unittest discover -s tests -v
+py -3 main.py --help
 ```
 
-If your working Python command is `py`, use this command instead:
-
-```powershell
-py -m venv .venv
-```
-
-Now check the interpreter inside the environment:
-
-```powershell
-.\.venv\Scripts\python.exe --version
-```
-
-All subsequent examples call this executable directly. Activation is optional, so there is no need to run `Activate.ps1` or change execution policies.
-
-This version uses only Python’s built-in libraries. You do not need to install Requests, Streamlit, an AI SDK, or test packages. `requirements.txt` records this dependency decision.
-
-## 4. Run the tests
-
-From the project folder:
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-The command reports individual results and ends with `OK` when the test suite passes. If it reports an error, retain the output so the failing test can be investigated.
-
-## 5. Start a known-good local service
-
-In the first PowerShell window:
-
-```powershell
-.\.venv\Scripts\python.exe -m lab.server --port 8000
-```
-
-Leave this window running. Open a second PowerShell window and enter the project folder. If you used the example folder above:
-
-```powershell
-Set-Location "$env:USERPROFILE\Projects\ai-network-troubleshooter"
-.\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/
-```
-
-The HTTP result should be 200. The DNS stage recognizes the numeric IP without performing a name lookup, and TLS is skipped because this URL uses HTTP.
-
-Try a missing page:
-
-```powershell
-.\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/missing
-```
-
-The expected finding is a 404 response: the server responded, but the requested resource was not found. This is a completed diagnostic with an attention finding, so exit code `1` is expected.
-
-Stop the server with **Ctrl+C in the first window**, then repeat the first diagnostic in the second window. If nothing else is listening on port 8000, the tool should report a refused TCP connection. Start the server again and rerun it to verify the changed result.
-
-## 6. Check a website
-
-```powershell
-.\.venv\Scripts\python.exe main.py https://example.com
-```
-
-Public website results depend on your network and the remote service. A failed run can be a useful diagnostic result; it does not necessarily mean the program is broken.
-
-To choose a report filename:
-
-```powershell
-.\.venv\Scripts\python.exe main.py https://example.com --output reports\example-check.json
-```
-
-To view the report:
-
-```powershell
-Get-Content reports\example-check.json
-```
-
-Use a different filename for a second run if you want to compare the two reports.
-
-## Common setup problems
-
-| Message or symptom | What to check |
-| --- | --- |
-| `python` opens the Store or says it was not found | Try `py --version`. If that also fails, install Python and open a new PowerShell window. |
-| `git` is not recognized | Install Git for Windows and open a new PowerShell window. |
-| `.\.venv\Scripts\python.exe` is not recognized | Check that you are in the project folder and that environment creation succeeded. |
-| `can't open file ... main.py` | Use `Get-ChildItem` to check the current folder; enter the cloned repository before running the command. |
-| The lab says its address or port is already in use | Stop the earlier lab instance, or start with `--port 8001` and use port 8001 in the diagnostic URL. |
-| The local lab gets a refused connection | Check that the lab is still running in the other window and that the URL’s port matches it. |
-| A website certificate check fails | Read the finding. Verify the hostname and the computer’s clock; do not disable certificate verification to make the report pass. |
-| Tests pass but a public website fails | Review the observed DNS, TCP, TLS, and HTTP results. The tests check program behavior using controlled conditions, not your internet connection. |
-
-## Updating later
-
-From the project folder:
-
-```powershell
-git pull --ff-only
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-Keep generated reports locally unless you deliberately choose to share one. Review paths, hostnames, and IP addresses before sharing a report.
-
-Reference: [Python’s virtual environment documentation](https://docs.python.org/3/library/venv.html).
+The tests use local services and test doubles. Read the [validation notes](VALIDATION.md) for the manual browser checklist. Python’s [Windows guide](https://docs.python.org/3/using/windows.html) covers the install manager in more detail.

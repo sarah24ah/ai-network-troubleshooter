@@ -225,3 +225,6 @@ __marimo__/
 # Local diagnostics can contain private hostnames and URL paths.
 /reports/*
 !/reports/.gitkeep
+
+# Optional browser tests
+node_modules/

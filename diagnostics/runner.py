@@ -3,6 +3,7 @@
 import math
 import platform
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 
 from analyzer.rules import analyze
@@ -18,7 +19,10 @@ def _skipped(name: str, reason: str) -> CheckResult:
     return CheckResult(name, "skipped", 0.0, reason, {"reason": reason})
 
 
-def run_diagnostics(url: str, timeout: float = 5.0) -> dict:
+def run_diagnostics(
+    url: str, timeout: float = 5.0, *,
+    address_policy: Callable[[list[dict]], None] | None = None,
+) -> dict:
     """Measure one target from this computer. Each stage gets its own budget."""
     if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or not 0 < timeout <= 30:
         raise ValueError("Timeout must be a finite number greater than 0 and at most 30 seconds.")
@@ -28,7 +32,11 @@ def run_diagnostics(url: str, timeout: float = 5.0) -> dict:
     dns = check_dns(target, timeout)
     checks = [dns]
     if dns.status == "pass":
-        tcp = check_tcp(target, dns.evidence.get("addresses", []), timeout)
+        addresses = dns.evidence.get("addresses", [])
+        if address_policy is not None:
+            # Check the exact candidate set before opening even the first socket.
+            address_policy(addresses)
+        tcp = check_tcp(target, addresses, timeout)
     else:
         tcp = _skipped("tcp", "No usable addresses were obtained during name resolution.")
     checks.append(tcp)

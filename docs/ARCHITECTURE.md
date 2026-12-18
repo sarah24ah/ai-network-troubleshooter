@@ -1,89 +1,51 @@
 # How the troubleshooter works
 
-## Purpose
+The dashboard and command line call the same `run_diagnostics` function in [diagnostics/runner.py](../diagnostics/runner.py). This keeps measured evidence separate from the rules that interpret it.
 
-The first version investigates one HTTP or HTTPS target from the machine running the program. Its job is to produce observations that help you decide what to test next. A result belongs to a particular target, source machine, and moment in time.
+## Hosted service
 
-The command-line entry point passes the target to the diagnostic runner. The runner collects structured results from the checks, passes those results to the rule analyzer, and returns a report for display and JSON storage. Network evidence stays separate from the explanation built from it.
+[cloud_app.py](../cloud_app.py) serves the same dashboard through Flask and Gunicorn. Its configuration endpoint returns approved hostnames and demo examples. Public requests cannot start a lab or configure a port or path. Client-side controls reflect these limits, and the server enforces them independently.
 
-## Components
+The [cloud policy](../cloud_policy.py) rebuilds each target URL from an approved name. The shared runner calls the cloud address policy after resolution and before TCP. The check rejects the whole result if any address is restricted. Later connections use the validated IP, with the original name retained for TLS and HTTP. The CLI and desktop server omit this optional policy, so the local lab remains usable.
 
-| Component | Responsibility |
-| --- | --- |
-| `main.py` | Read command-line options, start a run, display findings, and save a report. |
-| `diagnostics/target.py` | Validate and normalize the target URL. |
-| `diagnostics/models.py` | Define the target and check-result structures shared by the modules. |
-| `diagnostics/dns_check.py` | Resolve the hostname through the system resolver within a time budget. |
-| `diagnostics/tcp_check.py` | Try the resolved addresses and record the selected reachable endpoint. |
-| `diagnostics/tls_check.py` | Open a verified TLS connection for an HTTPS target. |
-| `diagnostics/http_check.py` | Request the selected path and record the HTTP response headers’ status. |
-| `diagnostics/runner.py` | Apply dependencies between checks and assemble the report. |
-| `analyzer/rules.py` | Turn observed results into findings and next steps. |
-| `lab/server.py` | Provide reproducible HTTP cases for learning and testing. |
+Cloud JSON reports identify their source as `cloud`. They omit the runtime version and operating system. See the [deployment guide](CLOUD_SETUP.md) for rate limits, request controls and operational boundaries.
 
-## Target handling
+## Local interfaces
 
-Targets use HTTP or HTTPS. The parser rejects unsupported schemes and credentials embedded in URLs. The hostname, port, and request path are separated before any network operation.
+**Desktop dashboard.** [dashboard.py](../dashboard.py) serves the files in [web/](../web/) and runs a private copy of [lab/server.py](../lab/server.py). Both listen on separate loopback ports. The dashboard opens the default browser and prints its own address. The lab supplies controlled HTTP responses and serves no files.
 
-The request may include a query string, but its values are redacted from the saved target description. Fragments are omitted. Paths are retained, so they still need review before sharing a report.
+The browser loads the lab address, a per-process request token and six examples from `GET /api/config`. Choosing a demo changes only the displayed example. [lab/samples.py](../lab/samples.py) constructs synthetic checks with reserved example names and addresses, then uses the normal rules for interpretation.
 
-## Check dependencies
+For a live test the browser sends one JSON object with `target` and `timeout` to `POST /api/run`. The handler checks the local host, origin, request token, content type, size and fields. A nonblocking lock limits the app to one active run. Static assets and the guide remain available. Invalid input or a server error produces a message. The UI never substitutes a demo for an unsuccessful live request.
 
-1. **DNS:** Obtain addresses for the hostname. Numeric addresses do not require a lookup.
-2. **TCP:** Try resolved addresses until a connection succeeds or the stage cannot continue. Record the attempts and selected address.
-3. **TLS:** For HTTPS, verify the certificate and hostname against Python’s trust configuration. For HTTP, record that TLS is not applicable.
-4. **HTTP:** Send one GET request and record the returned status. Stop at headers and do not follow redirects.
+The app is intended for one user on a trusted computer. Loopback binding and browser request checks do not authenticate other processes on the computer. Do not publish the server, forward its port or use it as a shared network service.
 
-When a prerequisite fails, dependent checks are marked `skipped`. A skipped check supplies no evidence about whether that downstream service would work independently.
+**Command line.** [main.py](../main.py) accepts a target, an optional stage timeout and an optional output path. It calls the runner directly, prints the result and writes a JSON file using an atomic replacement. The dashboard does not read these files.
 
-TCP, TLS, and HTTP use separate connections, with the later connections pinned to the address selected by TCP. The hostname remains available for TLS verification and HTTP’s Host header. This prevents a fresh DNS lookup from silently switching the later checks to an unrelated address. It does not make the separate connections one continuous transaction; transient failures can still occur between them.
+## Measurements
 
-Each stage has its own timeout budget. DNS runs in a short-lived resolver process so a blocked system lookup can be stopped. TCP limits the number of addresses it attempts. The tool records observations from those attempts, not a guarantee about every address a service may publish.
+1. [Target parsing](../diagnostics/target.py) normalizes HTTP(S) URLs and hostnames. It rejects unsupported schemes and embedded credentials. Bare hostnames default to HTTPS. Queries travel with the request but are masked in the report. Fragments are omitted.
+2. [DNS](../diagnostics/dns_check.py) uses a short-lived Python process for system resolution. The runner can stop the process when the budget expires. Numeric IPs bypass the lookup.
+3. [TCP](../diagnostics/tcp_check.py) tries up to eight addresses on the selected port and records the attempts. The first successful address is used for the remaining stages.
+4. [TLS](../diagnostics/tls_check.py) checks HTTPS trust and hostname on a new connection. HTTP targets skip this stage.
+5. [HTTP](../diagnostics/http_check.py) opens another connection to the same IP, verifies TLS again for HTTPS, sends one GET and stops after receiving headers. It retains the original hostname for certificate checks and the Host header. It never follows redirects.
 
-## Evidence and findings
+Each stage gets its own time budget. A failed prerequisite skips dependent checks. Separate connections allow later conditions to differ from earlier observations. Testing one selected address cannot establish the state of every endpoint.
 
-A check result records:
+## Interpreting and saving evidence
 
-- A check name and status: `pass`, `fail`, or `skipped`.
-- Elapsed time in milliseconds.
-- A short summary.
-- Structured evidence, such as resolved addresses, connection attempts, or an HTTP status.
-- An error when the operation could not complete.
+[diagnostics/models.py](../diagnostics/models.py) represents each check with a name, status, duration, summary, evidence and optional error. [analyzer/rules.py](../analyzer/rules.py) produces findings with a severity, code, message, linked check IDs and next step. A failed check or a warning or error finding makes the overall outcome `attention`.
 
-The rule analyzer adds findings with a code, severity, message, references to supporting checks, and a suggested next step. The overall outcome is `attention` when findings need investigation and `ok` otherwise.
+HTTP 404 illustrates the distinction. HTTP passed as a measurement because the server returned headers. The finding flags a missing resource. In contrast, if the TCP connection is refused, the HTTP check is skipped and the tool has no HTTP status to interpret.
 
-The distinction between a check and a finding matters. An HTTP check that receives 404 has successfully obtained an HTTP response. Its finding still needs attention because the requested path was not found. A TCP timeout is different: no successful connection was established within the budget, and that observation alone cannot identify a firewall, a route, or the remote host as the cause.
+The CLI retains the original version 1 report format. The desktop dashboard adds a `source` field to its measured reports. It assigns `local_lab` to the built-in HTTP service and `live` to other live targets. The browser marks an earlier report as previous when the input changes. History contains up to ten reports in memory, without the original query values. The user decides which reports to download.
 
-When you retest after a change, compare the observations from the two reports. A successful retest establishes what worked during that test; it is not by itself proof that one particular change caused the recovery.
+A demo export is a smaller teaching example with `source` set to `demo`, a scenario label and a null start time. No measurements, collector identity or live timestamps are generated for it. A future model-based explanation layer could consume the evidence, but the current rule engine works entirely offline.
 
-## Why the first version has no external dependencies
+## Technical references
 
-Python provides the required socket, TLS, HTTP, JSON, and testing functionality. Keeping the first version within the standard library makes setup easier and lets the core diagnostics run when an AI service is unreachable.
-
-The initial code does not make model API calls. A later AI layer can consume the same evidence and explain it in natural language. That layer should identify the checks supporting each statement and say when the evidence is incomplete. It should not invent measurements or execute arbitrary commands.
-
-## Current boundaries
-
-- One explicitly supplied target per run.
-- Direct network connections from the machine running the program.
-- Normal certificate and hostname verification for HTTPS.
-- No automatic redirects, login sessions, JavaScript execution, or full page rendering.
-- No automatic network changes or remediation commands.
-- No browser or proxy configuration emulation.
-- Local reports; no upload to an AI service.
-
-These boundaries make comparisons repeatable. If a browser works through a proxy but the diagnostic uses a direct connection, different results need investigation in that context.
-
-## Evaluation
-
-The local lab supplies successful responses, missing resources, service-unavailable responses, redirects, and delayed headers. Stopping the lab gives a connection-refusal scenario when nothing else owns the port. Tests also use controlled failures where reproducing a real network fault would be unreliable or disruptive.
-
-For each evaluation, record the known condition, observed checks, generated finding, and whether the next step is supported. Track unsupported claims as defects even when the proposed cause happens to be correct. Additional real Windows runs and a broader fault matrix remain part of the project roadmap.
-
-## Primary references
-
-- [Python socket API](https://docs.python.org/3/library/socket.html): resolving addresses and opening network connections.
-- [Python TLS API](https://docs.python.org/3/library/ssl.html): certificate verification, hostname checking, and TLS sockets.
-- [Python HTTP client](https://docs.python.org/3/library/http.client.html): HTTP requests and responses.
-- [Python unittest](https://docs.python.org/3/library/unittest.html): automated test discovery and assertions.
-- [Python virtual environments](https://docs.python.org/3/library/venv.html): isolated project interpreters.
+- [Python socket API](https://docs.python.org/3/library/socket.html)
+- [TLS and certificate verification](https://docs.python.org/3/library/ssl.html)
+- [HTTP client](https://docs.python.org/3/library/http.client.html)
+- [HTTP server](https://docs.python.org/3/library/http.server.html)
+- [Test discovery](https://docs.python.org/3/library/unittest.html)

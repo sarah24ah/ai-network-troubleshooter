@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: ai-network-troubleshooter
+    runtime: python
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements-cloud.txt
+    startCommand: gunicorn cloud_app:app --bind 0.0.0.0:$PORT --workers 1 --worker-class gthread --threads 6 --timeout 45 --no-control-socket
+    healthCheckPath: /healthz

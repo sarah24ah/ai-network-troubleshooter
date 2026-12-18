@@ -1,44 +1,25 @@
 # Local troubleshooting lab
 
-Run these commands from the project folder after creating the virtual environment.
-The lab binds to `127.0.0.1` and serves fixed responses. It does not expose your
-files or change your network configuration.
-
-## Start the service
-
-In the first PowerShell window:
+The dashboard launches a private copy of this lab on a free port. Choose **Local lab** to use it. For command-line practice, you can run a separate copy in PowerShell from the project folder.
 
 ```powershell
-.\.venv\Scripts\python.exe -m lab.server
+py -3 -m lab.server --port 8000
 ```
 
-Keep that window open. In a second PowerShell window, open the same project
-folder and run one of these commands:
+Leave it running. In a second PowerShell window in the same folder, try the following cases.
 
 ```powershell
-.\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/
-.\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/missing
-.\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/error
-.\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/redirect
-.\.venv\Scripts\python.exe main.py http://127.0.0.1:8000/slow --timeout 0.5
+py -3 main.py http://127.0.0.1:8000/
+py -3 main.py http://127.0.0.1:8000/missing
+py -3 main.py http://127.0.0.1:8000/error
+py -3 main.py http://127.0.0.1:8000/redirect
+py -3 main.py http://127.0.0.1:8000/slow --timeout 0.5
 ```
 
-| Scenario | Expected evidence | What it means |
-| --- | --- | --- |
-| `/` | HTTP 200 | This request received a successful HTTP response. |
-| `/missing` | HTTP 404 | The server answered; the requested page was not found. |
-| `/error` | HTTP 503 | The server answered with a service-unavailable response. |
-| `/redirect` | HTTP 302 | The server returned a redirect. The diagnostic does not follow it. |
-| `/slow --timeout 0.5` | HTTP response timeout | The lab waits two seconds before sending headers. A timeout by itself does not identify the cause on another network. |
+The first four requests should return 200, 404, 503 and 302 respectively. The last request should time out while waiting for headers. Raise the timeout to five seconds to see the delayed 200 response.
 
-For a connection-refused scenario, stop the first window with **Ctrl+C**, then
-repeat the request to `/`. A TCP connection should be refused if no other process
-is using that port. Restart the lab and repeat the same request to verify recovery.
+Press **Ctrl+C** in the first window to stop the standalone server, then repeat the first diagnostic. Expect a refused connection if nothing else is listening on that port. Restart the lab to verify recovery. If 8000 is already occupied, choose a different port in both windows.
 
-If port 8000 is already occupied, start the lab with `--port 8001` and use 8001
-in the target URLs. On macOS or Linux, use `.venv/bin/python` in place of the
-Windows executable path.
+The lab binds only to `127.0.0.1` and serves fixed HTTP responses. It does not serve project files. The dashboard reserves the **Local lab** label for its own built-in instance. A separately started server appears as a normal live target.
 
-The automated tests also exercise DNS failures and untrusted TLS certificates
-without contacting a public website. The lab itself uses HTTP; HTTPS validation
-is exercised separately in the tests.
+For macOS or Linux, replace `py -3` with `python3`. If Windows recognizes only `python`, use that command instead.
