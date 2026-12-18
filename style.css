@@ -69,6 +69,13 @@ input::placeholder { color: #728393; font-weight: 400 }
 .link { color: var(--teal); font-size: 13px; flex-shrink: 0; gap: 5px; padding: 2px 0 }
 .link:hover { text-decoration: underline; text-underline-offset: 3px }
 .hero .link { color: #87f8d3 }
+#switch-edition {
+  display: flex; gap: 6px 14px; align-items: baseline; flex-wrap: wrap; color: var(--muted);
+  margin: 14px 2px 0; font-size: 14px;
+}
+#edition-link, .project-credit { color: var(--teal); font-weight: 600; text-underline-offset: 3px }
+#edition-link:hover, .project-credit:hover { text-decoration-thickness: 2px }
+footer { flex-wrap: wrap }
 .link svg { width: 16px; height: 16px }
 #error { padding: 13px 18px; margin-top: 14px; font-size: 14px; border-radius: 10px; background: #ffebe7; color: #922528; overflow-wrap: anywhere }
 #summary { margin: 29px 0 17px; min-height: 36px }
