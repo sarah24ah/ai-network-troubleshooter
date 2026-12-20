@@ -23,6 +23,11 @@ _EXCLUDED = tuple(ip_network(n) for n in (
     "2001::/23", "2002::/16", "3fff::/20",
 ))
 _UNICAST_V6 = ip_network("2000::/3")
+_ROOT_ONLY = re.compile(r"(?:https://)?([a-z0-9.-]+)(?::443)?/?", re.ASCII)
+_LOCAL_SUFFIXES = frozenset({
+    "arpa", "corp", "example", "home", "internal", "intranet", "invalid", "lan",
+    "local", "localdomain", "localhost", "onion", "private", "test",
+})
 
 # This is a project site. A request to the account root can return an unrelated
 # page or 404. The hostname still has to be enabled in APPROVED_HOSTS.
@@ -60,6 +65,39 @@ def approved_target(raw: str, hosts: tuple[str, ...]) -> str:
     return endpoint(expected)
 
 
+def cloud_target(raw: str, hosts: tuple[str, ...], public_enabled: bool) -> tuple[str, bool]:
+    """Choose the level of access server-side. Only operators can select full targets."""
+    if not public_enabled:
+        return approved_target(raw, hosts), False
+    if not isinstance(raw, str) or not 1 <= len(raw) <= 300 or not raw.isascii():
+        raise ValueError("Enter one public DNS name. Use ASCII or Punycode.")
+    match = _ROOT_ONLY.fullmatch(raw.strip(" ").lower())
+    if not match:
+        raise ValueError("Enter a hostname only, without a path, login, query or custom port.")
+    name = match[1]
+    if name in hosts:
+        return approved_target(name, hosts), False
+    tld = name.rsplit(".", 1)[-1]
+    if (not _DOMAIN.fullmatch(name) or tld in _LOCAL_SUFFIXES
+            or not re.fullmatch(r"[a-z]{2,63}|xn--[a-z0-9-]+", tld)):
+        raise ValueError("Use a public domain name without an IP address or local suffix.")
+    # A public name can never supply an arbitrary URL or inherit an approved path.
+    return "https://" + name + "/", True
+
+
+def client_key(peer: str, forwarded: str, on_render: bool) -> str:
+    """Use the nearest public hop from Render. Ignore client-supplied prefixes."""
+    if on_render:
+        for entry in reversed(forwarded.split(",")):
+            try:
+                addr = ip_address(entry.strip())
+            except ValueError:
+                break
+            if addr.is_global and not addr.is_multicast and "%" not in entry:
+                return str(addr)
+    return peer or "shared"
+
+
 def require_public(addresses: list[dict]) -> None:
     """Reject the entire result if even one address is ineligible."""
     if not addresses:
@@ -85,18 +123,21 @@ def require_public(addresses: list[dict]) -> None:
 class RunBudget:
     """Rolling limits for one Gunicorn worker, independent of forwarding headers."""
 
-    def __init__(self, interval=60, total=15, per_target=6):
+    def __init__(self, interval=60, total=15, per_target=6, per_client=6):
         self.interval, self.total, self.per_target = interval, total, per_target
         self.recent = deque()
+        self.per_client = per_client
         self.lock = Lock()
 
-    def reserve(self, host):
+    def reserve(self, host, client=None):
         with self.lock:
             now = time.monotonic()
             while self.recent and now - self.recent[0][0] >= self.interval:
                 self.recent.popleft()
             if (len(self.recent) >= self.total
-                    or sum(key == host for _, key in self.recent) >= self.per_target):
+                    or sum(key == host for _, key, _ in self.recent) >= self.per_target
+                    or (client is not None and
+                        sum(who == client for _, _, who in self.recent) >= self.per_client)):
                 return False
-            self.recent.append((now, host))
+            self.recent.append((now, host, client))
             return True

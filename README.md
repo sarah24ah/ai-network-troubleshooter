@@ -14,9 +14,11 @@ The [browser edition](pages/README.md) supports live public DNS queries using Go
 
 ## Full service with Flask
 
-The cloud edition serves the dashboard and API together. Visitors need only a browser. Choose an **Approved target** and select **Run diagnostics** to check the site from the hosting server. Switch to **Demo** to explore six simulated outcomes without making a diagnostic request. Expand a check to inspect its evidence, reopen earlier results through **History**, or choose **Export JSON**.
+Open the [Render dashboard](https://ai-network-troubleshooter-dfqf.onrender.com/), enter a public hostname such as `example.com` and select **Run diagnostics**. Choose an **Approved target** for a detailed report. Switch to **Demo** to explore six simulated outcomes without making a diagnostic request. Expand a check to inspect its evidence, reopen earlier results through **History**, or choose **Export JSON**.
 
-The cloud API checks fixed HTTPS pages on port 443. The Render configuration enables this project's GitHub Pages address and the deployed service's own public hostname. Operators can add domains they are authorized to test. For other URLs or troubleshooting a particular computer’s connection, use the local edition.
+Public checks use Google Public DNS, one TCP connection on port 443, verified TLS and an HTTPS HEAD request to the homepage. These checks show where a request stopped. A site may block automated traffic or HEAD requests even when it opens in a browser. Use ASCII or Punycode names. Only enter public hostnames you have permission to check.
+
+Detailed reports remain available for the project’s GitHub Pages site and the Render service itself. Operators can add authorized sites. To troubleshoot a particular computer’s connection, use the local edition.
 
 The [deployment guide](docs/CLOUD_SETUP.md) covers the [Render Blueprint](render.yaml), target configuration, release checks and rollback. The [cloud entry point](cloud_app.py) is separate from the local lab.
 
@@ -43,6 +45,7 @@ To investigate your own service, enter a hostname or full HTTP(S) URL and select
 
 ## Know the source of a result
 
+- **Live · Public HTTPS** reports an availability check from Render. Exports include `scope: public_https` and omit destination addresses, headers and response contents.
 - **Live · Cloud server** measures the hosting server’s connection to an approved site. The visitor’s device and home network are outside that test.
 - **Live result** measures a direct connection from the computer running Python to your chosen service.
 - **Live · Local lab** measures a controlled server on this computer. Five presets cover a working service, a missing path, an unavailable service, a redirect and a delayed response.
@@ -50,7 +53,7 @@ To investigate your own service, enter a hostname or full HTTP(S) URL and select
 
 Dashboard exports identify the source as `cloud`, `live`, `local_lab` or `demo`. Demo reports have no measurement timestamp. History keeps the ten most recent live reports in this tab’s memory. Refresh to clear it. The dashboard writes a report only when you choose to export one.
 
-## Interpret the evidence
+## Interpret the evidence from detailed checks
 
 - **DNS resolution** returns addresses from the system resolver. An IP literal needs no lookup.
 - **TCP connection** tries up to eight resolved addresses on one port and stops at the first connection.
@@ -73,9 +76,9 @@ The CLI saves JSON under `reports/` by default. An explicit output path replaces
 
 Use the tool only for services you have permission to check. Both local servers bind to `127.0.0.1`. Keep both local. Use the restricted Flask entry point for public deployments.
 
-The checks use separate connections to the IP selected by TCP. They do not follow redirects, render pages, copy browser proxy settings, send sign-in cookies or change network configuration. A successful header response cannot establish that an entire page works.
+Detailed checks use separate connections to the IP selected by TCP. Public availability checks reuse a single connection. They do not follow redirects, render pages, copy browser proxy settings, send sign-in cookies or change network configuration. A successful header response cannot establish that an entire page works.
 
-The cloud API accepts only an approved hostname or its HTTPS root URL. The server chooses the page. The local edition sends query strings to the target and masks them in reports. Fragments are omitted. Avoid credentials and sensitive URLs. Review the hostname, path, addresses and system details before sharing an export.
+The cloud API accepts a hostname or its HTTPS root URL. The server chooses the page. On new deployments, operators must explicitly enable public availability checks with `PUBLIC_HTTPS_CHECKS=on`. The local edition sends query strings to the target and masks them in reports. Fragments are omitted. Avoid credentials and sensitive URLs. Review the hostname, path, addresses and system details before sharing an export.
 
 ## Development and validation
 

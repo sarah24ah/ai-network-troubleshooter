@@ -6,7 +6,9 @@ The dashboard and command line call the same `run_diagnostics` function in [diag
 
 [cloud_app.py](../cloud_app.py) serves the same dashboard through Flask and Gunicorn. Its configuration endpoint returns approved hostnames and demo examples. Public requests cannot start a lab or configure a port or path. Client-side controls reflect these limits, and the server enforces them independently.
 
-The [cloud policy](../cloud_policy.py) rebuilds each target URL from an approved name. The shared runner calls the cloud address policy after resolution and before TCP. The check rejects the whole result if any address is restricted. Later connections use the validated IP, with the original name retained for TLS and HTTP. The CLI and desktop server omit this optional policy, so the local lab remains usable.
+The [cloud policy](../cloud_policy.py) separates operator-approved names from optional public availability checks. [Public HTTPS](../public_https.py) asks Google Public DNS for A and AAAA answers, validates the entire set and pins one address for a single verified HEAD request. It shares the four-stage report format and analysis rules. Its `public_https` scope excludes raw addresses, response headers and bodies.
+
+For approved sites the policy rebuilds an operator-selected URL. The shared runner calls the cloud address policy after resolution and before TCP. The check rejects the whole result if any address is restricted. Later connections use the validated IP, with the original name retained for TLS and HTTP. The CLI and desktop server omit this optional policy, so the local lab remains usable.
 
 Cloud JSON reports identify their source as `cloud`. They omit the runtime version and operating system. See the [deployment guide](CLOUD_SETUP.md) for rate limits, request controls and operational boundaries.
 

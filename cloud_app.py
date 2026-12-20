@@ -8,9 +8,10 @@ from threading import BoundedSemaphore
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
-from cloud_policy import BlockedTarget, RunBudget, approved_target, endpoint, hostname, require_public
+from cloud_policy import BlockedTarget, RunBudget, client_key, cloud_target, endpoint, hostname, require_public
 from diagnostics.runner import run_diagnostics
 from lab.samples import demo_reports
+from public_https import DestinationBusy, check_website
 
 WEB = Path(__file__).resolve().parent / "web"
 ASSETS = {"style.css", "mark.svg", "app.js", "signal-v1.mp4", "signal-poster.webp", "http-code.png"}
@@ -20,6 +21,7 @@ def create_app():
     app = Flask(__name__, static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=2048, DEBUG=False)
     render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    public_enabled = os.getenv("PUBLIC_HTTPS_CHECKS", "").strip().lower() == "on"
     extra = os.getenv("APPROVED_HOSTS", "").split(",")
     hosts = tuple(dict.fromkeys(hostname(h) for h in [render_host, *extra] if h.strip()))
     if len(hosts) > 20:
@@ -35,6 +37,7 @@ def create_app():
             raise ValueError("PUBLIC_ORIGIN must be a complete HTTPS origin.")
     token = secrets.token_urlsafe(32)
     budget = RunBudget()
+    destinations = RunBudget(per_target=3)
     slots = BoundedSemaphore(2)
 
     @app.after_request
@@ -74,7 +77,7 @@ def create_app():
 
     @app.get("/api/config")
     def config():
-        return jsonify(mode="cloud", hosts=hosts, urls={h: endpoint(h) for h in hosts},
+        return jsonify(mode="cloud", publicHttps=public_enabled, hosts=hosts, urls={h: endpoint(h) for h in hosts},
                        token=token, demos=demo_reports())
 
     @app.post("/api/run")
@@ -100,7 +103,7 @@ def create_app():
         if type(timeout) not in (float, int) or timeout not in (2, 5):
             return jsonify(error="Choose a two or five second stage timeout."), 400
         try:
-            url = approved_target(data["target"], hosts)
+            url, public = cloud_target(data["target"], hosts, public_enabled)
         except BlockedTarget as error:
             return jsonify(error=str(error)), 403
         except ValueError as error:
@@ -108,9 +111,15 @@ def create_app():
         if not slots.acquire(blocking=False):
             return jsonify(error="Both test slots are busy. Try again shortly."), 429, {"Retry-After": "5"}
         try:
-            if not budget.reserve(url):
-                return jsonify(error="Test limit reached. Please wait a minute."), 429, {"Retry-After": "60"}
-            report = run_diagnostics(url, timeout, address_policy=require_public)
+            visitor = client_key(request.remote_addr, request.headers.get("X-Forwarded-For", ""), bool(render_host))
+            if not budget.reserve(url, visitor):
+                raise DestinationBusy
+            if public:
+                report = check_website(url, timeout, destinations)
+            else:
+                report = run_diagnostics(url, timeout, address_policy=require_public)
+        except DestinationBusy:
+            return jsonify(error="Test limit reached. Please wait a minute."), 429, {"Retry-After": "60"}
         except BlockedTarget as error:
             return jsonify(error=str(error)), 403
         except Exception:

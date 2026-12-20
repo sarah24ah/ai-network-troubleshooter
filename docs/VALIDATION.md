@@ -10,7 +10,7 @@ Run the suite from the extracted project folder.
 py -3 -m unittest discover -s tests -v
 ```
 
-The full suite contains **64 tests**. It includes 32 original tests, 15 desktop dashboard tests and 17 cloud tests. Ten Flask tests are skipped when the optional cloud dependencies are absent. The isolated HTTPS test also needs the OpenSSL command. All requests use loopback services or controlled test doubles. The public test certificate and key in `tests/fixtures/` are exclusively for local automated tests. Never import them into your system trust store.
+The full suite contains **79 tests**. Flask API tests need the optional cloud dependencies. The isolated HTTPS tests need the OpenSSL command. All requests use loopback services or controlled test doubles. The public test certificate and key in `tests/fixtures/` are exclusively for local automated tests. Never import them into your system trust store.
 
 ### Observed local results
 
@@ -28,6 +28,8 @@ The suite also covers input validation, query masking, request restrictions, bus
 ## Cloud validation
 
 The cloud suite covers exact hostname approval, mixed public and restricted address results, DNS failure, certificate verification, input limits, busy responses, origin checks, rate limits and error handling. The isolated HTTPS case supplies a controlled DNS result and routes sockets to a local fixture. A temporary certificate verifies the expected name on both TLS connections. The observed HTTP status is 200.
+
+The public availability suite tests input validation, rate limits across aliases, mixed and incomplete DNS answers, resolver failures and the absence of private evidence in exports. A loopback HTTPS server sends a redirect and a cookie. The test checks that the client sent just one HEAD request to the root, omitted credentials and did not follow the redirect. A second attempt with a mismatched hostname must fail before HTTP.
 
 A separate Linux integration check started Gunicorn and exercised the served HTML and JavaScript in a DOM test environment. It covered the approved target picker, six demos, a refused target, a reserved test hostname with a DNS failure, history and JSON export. This checks behavior without a public deployment. Use the [release checklist](CLOUD_SETUP.md) to verify the actual hosting environment.
 

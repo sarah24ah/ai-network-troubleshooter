@@ -192,7 +192,19 @@ function configureDashboard() {
   $("guide-dns").textContent = "The cloud resolver looks up the hostname. A restricted address stops the test before a connection opens.";
   $("guide-sources").textContent = "Live cloud results measure the server’s connection. Your Wi-Fi, personal DNS settings and local firewall are outside this test. Demo reports use fictional data.";
   $("guide-privacy").textContent = "The server receives the approved hostname and timeout. The hosting provider may log request metadata. Report history stays in this tab until you refresh or clear it. Review addresses before sharing exports.";
-  if (!config.hosts.length) demo = true;
+  if (config.publicHttps) {
+    $("target-label").textContent = "Public hostname";
+    $("target").placeholder = "example.com";
+    $("hint").textContent = "Enter a public domain for HTTPS checks. Public lookups use Google DNS.";
+    $("lab-intro").textContent = config.hosts.length
+      ? "Select a site for detailed diagnostics of its listed HTTPS page."
+      : "Enter a public domain in Live test for a website availability check.";
+    $("guide-intro").textContent = "Enter one public hostname, such as example.com. The cloud server checks the homepage over HTTPS on port 443. Approved targets have additional diagnostic details.";
+    $("guide-dns").textContent = "Google Public DNS resolves new public names. Approved sites use the cloud resolver. Any restricted address stops the check.";
+    $("guide-tcp").textContent = "Public checks connect to one validated address. Approved targets can try multiple addresses.";
+    $("guide-http").textContent = "Public checks send one HEAD request to the homepage over the verified connection. Some websites block HEAD or automated traffic. Approved sites use a GET to the listed page. Redirects are never followed.";
+    $("guide-privacy").textContent = "Use public names only. The server receives the hostname and timeout. Hosting providers may log traffic. History clears on refresh. Review exports before sharing.";
+  } else if (!config.hosts.length) demo = true;
 }
 
 let demo = false, running = false, previous = false;
@@ -206,9 +218,10 @@ function describe(c) {
   if (c.status === "fail") return e.verification_message || c.summary;
   switch (c.name) {
     case "dns":
+      if (e.address_count != null) return c.summary;
       if (e.source === "ip_literal") return "IP supplied · No lookup needed";
       return e.addresses[0].ip + (e.addresses.length > 1 ? "  +" + (e.addresses.length - 1) + " more" : "");
-    case "tcp": return e.selected_address.ip + " · Port " + e.port;
+    case "tcp": return e.connected ? c.summary : e.selected_address.ip + " · Port " + e.port;
     case "tls": return e.tls_version + " · Certificate verified";
     case "http": return "HTTP " + e.status_code + (statusText[e.status_code] ? " · " + statusText[e.status_code] : "");
   }
@@ -229,6 +242,9 @@ function stageTag(check) {
 
 function checkRow(name, c) {
   let [symbol, title, subtitle, help] = stages[name];
+  if (isCloud() && config.publicHttps && !demo && (!shown || shown.scope === "public_https")) {
+    help = $("guide-" + name).textContent;
+  }
   if (inBrowser() && !demo) {
     const browserHelp = {
       dns:["Public DNS", "Look up IPv4 and IPv6 records","Answers come from Google Public DNS. A browser may resolve a different address."],
@@ -296,7 +312,9 @@ function renderAdvice(report) {
   }
   if (!report && isCloud()) {
     head.append(el("h3", "", icon("globe"), "Approved targets"));
-    const tip = config.hosts.length
+    const tip = config.publicHttps
+      ? (config.hosts.length ? "Choose a site below for detailed diagnostics." : "Enter a public domain to check availability.")
+      : config.hosts.length
       ? "Select a site to run a live HTTPS check from the cloud server."
       : "Live tests need an approved hostname. Explore the six scenarios in Demo.";
     body.append(el("p", "", tip));
@@ -362,7 +380,7 @@ function render() {
   $("live").setAttribute("aria-pressed", String(!demo));
   $("demo").setAttribute("aria-pressed", String(demo));
   for (const id of ["target", "timeout", "run", "live", "demo"]) $(id).disabled = running;
-  if (isCloud() && !config.hosts.length) $("run").disabled = true;
+  if (isCloud() && !config.hosts.length && !config.publicHttps) $("run").disabled = true;
   for (const button of document.querySelectorAll('[data-modal="lab"], [data-modal="history"]')) {
     button.disabled = running;
   }
@@ -370,6 +388,7 @@ function render() {
   $("export").hidden = !r;
   $("results-title").textContent = r ? r.target.host : "Diagnostic results";
   const source = !r ? (running ? "Running" : "Ready") : demo ? "Demo data"
+    : r.scope === "public_https" ? (previous ? "Previous" : "Live") + " · Public HTTPS"
     : (previous ? "Previous" : "Live") + (r.source === "local_lab" ? " · Local lab" : r.source === "cloud" ? " · Cloud server" : r.source === "browser" ? (r.scope === "public_dns_only" ? " · DNS only" : " · Browser") : " result");
   $("source").textContent = source;
   $("source").className = "tag " + (demo ? "warn" : !r ? "idle" : previous ? "info" : "pass");
@@ -397,6 +416,19 @@ function markPrevious() {
 $("target").oninput = markPrevious;
 $("timeout").onchange = markPrevious;
 
+function cloudHostname(value) {
+  const match = /^(?:https:\/\/)?([a-z0-9.-]+)(?::443)?\/?$/i.exec(value);
+  if (!match) return "";
+  const name = match[1].toLowerCase();
+  if (config.hosts.includes(name)) return name;
+  if (!config.publicHttps || name.length > 253) return "";
+  const labels = name.split(".");
+  const suffix = labels.at(-1);
+  if (labels.length < 2 || !/^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(suffix) ||
+      /^(arpa|corp|example|home|internal|intranet|invalid|lan|local|localdomain|localhost|onion|private|test)$/.test(suffix)) return "";
+  return labels.every(s => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s)) ? name : "";
+}
+
 $("form").onsubmit = async event => {
   event.preventDefault();
   if (running || demo || !config) return;
@@ -405,9 +437,10 @@ $("form").onsubmit = async event => {
   if (!target) return showError("Enter one hostname or URL to start.");
   if (isCloud()) {
     // Avoid sending an accidentally pasted private name, path or credential to the host.
-    target = target.toLowerCase().replace(/^https:\/\//, "").replace(/(:443)?\/$|:443$/, "");
-    if (!config.hosts.includes(target)) {
+    target = cloudHostname(target);
+    if (!target) {
       markPrevious();
+      if (config.publicHttps) return showError("Enter a public hostname such as example.com. Leave out IP addresses, paths, credentials and custom ports.");
       return showError("Choose an approved hostname. Other names, paths and credentials stay in this browser.");
     }
   }
