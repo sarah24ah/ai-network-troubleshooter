@@ -20,7 +20,8 @@ def build(cloud_origin=None):
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
     web = ROOT / "web"
-    for asset in ("mark.svg", "style.css", "app.js"):
+    shared = {"mark.svg", "style.css", "app.js", "signal-v1.mp4", "signal-poster.webp", "http-code.png"}
+    for asset in shared:
         shutil.copyfile(web / asset, out / asset)
     shutil.copyfile(ROOT / "pages/browser.js", out / "browser.js")
     # All asset references must be relative to the GitHub project subdirectory.
@@ -35,10 +36,10 @@ def build(cloud_origin=None):
     (out / "index.html").write_text(markup, encoding="utf-8")
     (out / "config.json").write_text(json.dumps(config), encoding="utf-8")
     (out / ".nojekyll").write_bytes(b"")
-    expected = {"index.html", "app.js", "browser.js", "mark.svg", "style.css", "config.json", ".nojekyll"}
+    expected = shared | {"index.html", "browser.js", "config.json", ".nojekyll"}
     if {p.name for p in out.iterdir()} != expected:
         raise SystemExit("Unexpected content in dist. Inspect it before publishing.")
-    print("Built seven public assets.")
+    print(f"Built {len(expected)} public assets.")
 
 
 if __name__ == "__main__":

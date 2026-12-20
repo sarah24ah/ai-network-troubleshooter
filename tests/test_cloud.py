@@ -111,13 +111,26 @@ class CloudAPITests(unittest.TestCase):
         self.assertEqual(len(self.config["demos"]), 6)
         self.assertTrue(all(d["source"] == "demo" for d in self.config["demos"]))
         self.assertEqual(self.client.get("/healthz").get_json(), {"status": "ok"})
-        for path in ["/", "/style.css", "/mark.svg", "/app.js"]:
+        for path in ["/", "/style.css", "/mark.svg", "/app.js", "/signal-v1.mp4",
+                     "/signal-poster.webp", "/http-code.png"]:
             with self.client.get(path) as response:
                 self.assertEqual(response.status_code, 200)
                 self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
                 self.assertEqual(response.headers["Cache-Control"], "no-store")
         for path in ["/.env", "/dashboard.py", "/lab/server.py", "/tests/fixtures/localhost-key.pem"]:
             self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_dashboard_media_and_byte_ranges(self):
+        for path, mime in [("/signal-v1.mp4", "video/mp4"), ("/signal-poster.webp", "image/webp"),
+                           ("/http-code.png", "image/png")]:
+            with self.client.get(path) as r:
+                self.assertEqual(r.mimetype, mime)
+                self.assertTrue(r.data)
+        with self.client.get("/signal-v1.mp4", headers={"Range": "bytes=0-31"}) as r:
+            self.assertEqual(r.status_code, 206)
+            self.assertEqual(len(r.data), 32)
+            self.assertIn(b"ftyp", r.data)
+        self.assertEqual(self.client.get("/another.mp4").status_code, 404)
 
     def test_no_configuration_means_no_live_targets(self):
         with patch.dict(os.environ, {k: "" for k in self.env}):

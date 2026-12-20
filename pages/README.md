@@ -19,7 +19,7 @@ npm install --no-save --no-package-lock --ignore-scripts jsdom@26
 node pages/test.cjs
 ```
 
-Publish only the seven files inside the generated `dist/` directory to the root of the `gh-pages` branch. In GitHub Pages settings choose **Deploy from a branch**, then **gh-pages** and **/ (root)**. The static dashboard uses relative paths so it can be hosted under the project URL.
+Publish only the ten files inside the generated `dist/` directory to the root of the `gh-pages` branch. In GitHub Pages settings choose **Deploy from a branch**, then **gh-pages** and **/ (root)**. The static dashboard uses relative paths so it can be hosted under the project URL.
 
 ## Link the Python service
 

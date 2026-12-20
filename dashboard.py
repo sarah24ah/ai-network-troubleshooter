@@ -25,6 +25,9 @@ ASSETS = {
     "/style.css": ("style.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
+    "/signal-v1.mp4": ("signal-v1.mp4", "video/mp4"),
+    "/signal-poster.webp": ("signal-poster.webp", "image/webp"),
+    "/http-code.png": ("http-code.png", "image/png"),
 }
 MAX_BODY = 32_768
 
@@ -52,7 +55,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _send(self, code, content, kind):
         self.send_response(code)
-        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Content-Type", kind if kind.startswith(("video/", "image/")) else kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")

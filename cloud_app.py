@@ -13,7 +13,7 @@ from diagnostics.runner import run_diagnostics
 from lab.samples import demo_reports
 
 WEB = Path(__file__).resolve().parent / "web"
-ASSETS = {"style.css", "mark.svg", "app.js"}
+ASSETS = {"style.css", "mark.svg", "app.js", "signal-v1.mp4", "signal-poster.webp", "http-code.png"}
 
 
 def create_app():
