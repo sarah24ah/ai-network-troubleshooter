@@ -24,12 +24,14 @@
   <main class="wrap">
     <noscript>Enable JavaScript to run this dashboard in your browser.</noscript>
     <section class="hero" aria-labelledby="page-title">
-      <canvas id="wave" aria-hidden="true"></canvas>
+      <video id="wave" aria-hidden="true" muted loop playsinline preload="none" disablepictureinpicture>
+        <source src="./signal-v1.mp4" type="video/mp4">
+      </video>
       <div class="row">
         <h1 id="page-title">Network diagnostics</h1>
         <div class="modes" role="group" aria-label="Test mode">
           <button id="live" aria-pressed="true" disabled><i data-icon="pulse"></i>Live test</button>
-          <button id="demo" aria-pressed="false" disabled><i data-icon="layers"></i>Demo</button>
+          <button id="demo" aria-pressed="false" disabled>Demo</button>
         </div>
       </div>
       <form id="form" autocomplete="off">

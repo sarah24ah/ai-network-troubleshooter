@@ -44,29 +44,25 @@ function icon(name) {
 
 for (const node of document.querySelectorAll("[data-icon]")) node.replaceWith(icon(node.dataset.icon));
 
-// A decorative dot pattern, independent of diagnostic measurements.
-function drawWave() {
-  const canvas = $("wave");
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  const ratio = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = w * ratio;
-  canvas.height = h * ratio;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.scale(ratio, ratio);
-  ctx.fillStyle = "#67f4c6";
-  for (let j = 0; j < 25; j++) {
-    for (let x = 0.25 * w; x < w; x += 6) {
-      const t = x / w, k = j / 24;
-      const y = 37 + 86*k + (35 + k*35)*Math.sin(11*t + 2.1*k - 2.7);
-      ctx.globalAlpha = (0.08 + 0.6*t) * Math.min(1, (t-.25)*3) * (1-.7*k);
-      ctx.beginPath();
-      ctx.arc(x, y, j % 6 === 2 ? 1.16 : .85, 0, 2*Math.PI);
-      ctx.fill();
+// Decoration stays independent of the check runner. The CSS still frame also
+// covers reduced motion, unsupported codecs and blocked autoplay.
+function setupBackground() {
+  const video = $("wave");
+  if (!window.matchMedia || !video.canPlayType("video/mp4")) return;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function sync() {
+    if (motion.matches || document.hidden) {
+      video.pause();
+      return;
     }
+    video.muted = true;
+    video.play()?.catch(() => { /* Keep the still frame. */ });
   }
+  motion.addEventListener?.("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  sync();
 }
-new ResizeObserver(drawWave).observe($("wave"));
+setupBackground();
 
 const stages = {
   dns: ["globe", "DNS resolution", "Find IP addresses for the hostname",
