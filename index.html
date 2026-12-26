@@ -9,6 +9,7 @@
   <meta name="description" content="Use Masarlens to check DNS, TCP, TLS and HTTP results and see what to try when a website won’t open.">
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
+  <script defer src="./timing.js"></script>
   <script defer src="./browser.js"></script>
   <script defer src="./app.js"></script>
 </head>
@@ -41,7 +42,7 @@
           <label class="target"><span id="target-label">Hostname or URL</span>
             <span class="field">
               <i data-icon="globe"></i>
-              <input required id="target" type="text" list="approved-hosts" maxlength="4096" placeholder="example.com or https://example.com/path" spellcheck="false" autocapitalize="none" aria-describedby="hint error" disabled>
+              <input required id="target" type="text" list="approved-hosts" maxlength="4096" placeholder="enter the link here" spellcheck="false" autocapitalize="none" aria-describedby="hint error" disabled>
             </span>
           </label>
           <label>Stage timeout
@@ -123,7 +124,8 @@
     <h3>TCP connection</h3><p id="guide-tcp">The service tries the target port on up to eight addresses and stops at the first connection. Later stages use that address on new connections.</p>
     <h3>TLS certificate</h3><p id="guide-tls">HTTPS requires a trusted certificate for the hostname. Plain HTTP skips this stage. A failed check blocks dependent checks.</p>
     <h3>HTTP response</h3><p id="guide-http">One GET request checks the response headers. A 404 or 503 still means a response arrived. Redirects, sign-in cookies, browser proxies, page content and scripts are outside this test.</p>
-    <h3>Sources and privacy</h3><p id="guide-sources">Live results include actual measurements. Local lab tests use a controlled service. Demo results are invented examples. Rules explain the evidence without an AI service.</p>
+    <h3>Timing estimates</h3><p>Expand a result for address counts, certificate lifetime and response time when available. A small machine learning model compares successful checks with simulated timing patterns in this tab. It can suggest where to look next. It cannot confirm a cause or measure a full page load. No visitor data trains the model.</p>
+    <h3>Sources and privacy</h3><p id="guide-sources">Live results include actual measurements. Local lab tests use a controlled service. Demo results are invented examples. Rules explain measured results. Timing estimates run locally.</p>
     <p id="guide-privacy">Queries go to the target but are masked in reports. Avoid private URLs and credentials. Check paths, hostnames and IPs before sharing JSON. Close the terminal with Ctrl+C to stop both servers.</p>
   </dialog>
 </body>

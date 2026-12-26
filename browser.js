@@ -144,9 +144,13 @@ window.pagesDiagnostics = (() => {
     const url = permitted.get(host);
     const started = performance.now();
     const started_at = new Date().toISOString();
-    const dns = await dnsLookup(host,seconds);
-    const later = url ? await webChecks(url,seconds) : ["tcp","tls","http"].map(
-      name => skipped(name,"DNS-only target. No direct website request was made."));
+    // Browser HTTPS uses the browser resolver, independent of Google DNS.
+    // Only the two fixed destinations in permitted can start a HEAD request.
+    const [dns, later] = await Promise.all([
+      dnsLookup(host, seconds),
+      url ? webChecks(url, seconds) : ["tcp","tls","http"].map(
+        name => skipped(name,"DNS-only target. No direct website request was made."))
+    ]);
     const findings = interpret(dns,later[2]);
     return {source:"browser", started_at, duration_ms:millis(started),
       target:{host, url:url || host, query_redacted:false}, timeout_seconds_per_stage:seconds,
