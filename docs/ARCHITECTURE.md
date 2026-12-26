@@ -1,4 +1,4 @@
-# How the troubleshooter works
+# How Masarlens works
 
 The dashboard and command line call the same `run_diagnostics` function in [diagnostics/runner.py](../diagnostics/runner.py). This keeps measured evidence separate from the rules that interpret it.
 

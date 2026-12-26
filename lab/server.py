@@ -1,4 +1,4 @@
-"""A small HTTP lab bound to this computer only; no files are served."""
+"""Run the Masarlens HTTP lab on this computer only. The lab serves no files."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class LabServer(ThreadingHTTPServer):
 class LabHandler(BaseHTTPRequestHandler):
     """Return predictable responses for a handful of diagnostic scenarios."""
 
-    server_version = "NetworkTroubleshooterLab/1.0"
+    server_version = "MasarlensLab/1.0"
     sys_version = ""
 
     def handle(self) -> None:
@@ -82,7 +82,7 @@ def main() -> int:
     except OSError as exc:
         parser.exit(2, f"Cannot start the local lab: {exc}\nTry a different --port.\n")
     with server:
-        print(f"Local lab: http://127.0.0.1:{args.port}")
+        print(f"Masarlens local lab: http://127.0.0.1:{args.port}")
         print("Paths: / (200), /missing (404), /error (503), /redirect (302), /slow (2-second delay)")
         print("Press Ctrl+C to stop. This server accepts connections from this computer only.")
         try:

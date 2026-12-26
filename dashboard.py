@@ -153,7 +153,7 @@ def dashboard(port=0):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Start the local AI Network Troubleshooter.")
+    parser = argparse.ArgumentParser(description="Start the local Masarlens dashboard.")
     parser.add_argument("--port", type=int, default=0, help="Dashboard port (default: select a free port)")
     parser.add_argument("--no-browser", action="store_true", help="Print the URL without opening a browser")
     args = parser.parse_args()
@@ -161,13 +161,13 @@ def main():
         parser.error("Use a port between 0 and 65535.")
     try:
         with dashboard(args.port) as app:
-            print(f"Dashboard: {app.origin}/\nLocal lab: {app.lab_url}/", flush=True)
+            print(f"Masarlens Dashboard: {app.origin}/\nLocal lab: {app.lab_url}/", flush=True)
             print("Keep this window open. Press Ctrl+C to stop both services.", flush=True)
             if not args.no_browser:
                 threading.Thread(target=webbrowser.open, args=(app.origin + "/",), daemon=True).start()
             app.serve_forever(poll_interval=0.15)
     except KeyboardInterrupt:
-        print("\nDashboard stopped.")
+        print("\nMasarlens dashboard stopped.")
     except OSError as exc:
         parser.exit(2, f"Could not start the local dashboard: {exc}\nTry --port 0.\n")
 

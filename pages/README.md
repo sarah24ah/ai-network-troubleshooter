@@ -1,4 +1,4 @@
-# GitHub Pages edition
+# Masarlens for GitHub Pages
 
 The public dashboard runs in a browser. It does not run Flask, request login credentials or send anything on page load beyond fetching its own static assets.
 

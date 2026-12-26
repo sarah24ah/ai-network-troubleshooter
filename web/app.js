@@ -491,7 +491,7 @@ $("export").onclick = () => {
   const link = el("a", "");
   link.href = url;
   const stamp = (shown.started_at || new Date().toISOString()).slice(0, 19).replaceAll(":", "-");
-  link.download = "diagnostic-" + shown.source + "-" + stamp + ".json";
+  link.download = "Masarlens-diagnostic-" + shown.source + "-" + stamp + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

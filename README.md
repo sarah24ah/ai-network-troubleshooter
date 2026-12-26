@@ -1,4 +1,4 @@
-# AI Network Troubleshooter
+# Masarlens
 
 When a website won’t open, which step failed? This Python dashboard checks one hostname or URL, shows the evidence from each stage and recommends what to try next. A command-line interface produces the same diagnostic findings.
 

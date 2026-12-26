@@ -1,4 +1,4 @@
-# Local troubleshooting lab
+# Masarlens local troubleshooting lab
 
 The dashboard launches a private copy of this lab on a free port. Choose **Local lab** to use it. For command-line practice, you can run a separate copy in PowerShell from the project folder.
 

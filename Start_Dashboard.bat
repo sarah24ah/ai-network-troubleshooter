@@ -1,5 +1,6 @@
 @echo off
 setlocal
+title Masarlens
 cd /d "%~dp0"
 if not exist "dashboard.py" goto missing
 
@@ -28,6 +29,6 @@ python dashboard.py
 
 :finished
 if not errorlevel 1 exit /b 0
-echo The dashboard stopped. See docs\WINDOWS_SETUP.md for troubleshooting.
+echo The Masarlens dashboard stopped. See docs\WINDOWS_SETUP.md for troubleshooting.
 pause
 exit /b 1

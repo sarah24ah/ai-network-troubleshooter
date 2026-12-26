@@ -1,4 +1,4 @@
-# Windows setup
+# Masarlens on Windows
 
 You need Python 3.11 or newer, a recent browser such as Edge, and the extracted project. Git, Node.js, a virtual environment and pip installs are unnecessary. The dashboard runs as a local Python process. It loads no model into memory.
 
@@ -41,7 +41,7 @@ py -3 dashboard.py
 
 If only `python` works, run `python dashboard.py`. If you have several Python versions, you can explicitly select the installed one with `py -3.13 dashboard.py`.
 
-A terminal prints two local addresses. Your browser should open **Dashboard** automatically. Otherwise copy the complete address on the **Dashboard** line, including the port, into Edge or Chrome. The **Local lab** line points to a separate test service. Ports may change when you restart the app.
+A terminal prints two local addresses. Your browser should open **Masarlens** automatically. Otherwise copy the complete address on the **Masarlens Dashboard** line, including the port, into Edge or Chrome. The **Local lab** line points to a separate test service. Ports may change when you restart the app.
 
 Keep the terminal open. Closing a tab leaves the Python process running. To stop both servers, select the terminal and press **Ctrl+C**. If a batch prompt asks whether to terminate, type **Y** and press Enter.
 

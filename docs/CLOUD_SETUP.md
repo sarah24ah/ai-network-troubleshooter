@@ -1,4 +1,4 @@
-# Host the dashboard on Render
+# Host Masarlens on Render
 
 The cloud edition runs one Flask web service with Gunicorn. Visitors use a browser. A hosted measurement originates on the server and cannot diagnose a visitor’s Wi-Fi, private DNS or local firewall.
 

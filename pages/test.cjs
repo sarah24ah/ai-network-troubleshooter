@@ -11,6 +11,8 @@ async function test() {
   const dom = new JSDOM(read("index.html"), {url: origin, runScripts:"outside-only"});
   const {window: w} = dom;
   const $ = id => w.document.getElementById(id);
+  assert.equal(w.document.title, "Masarlens");
+  assert.equal(w.document.querySelector(".brand").textContent.trim(), "Masarlens");
   const calls = [];
   w.ResizeObserver = class { observe() {} };
   w.HTMLDialogElement.prototype.close = function(){this.removeAttribute("open")};
@@ -27,7 +29,7 @@ async function test() {
     return "blob:fixture";
   };
   w.URL.revokeObjectURL = () => {};
-  w.HTMLAnchorElement.prototype.click = () => {};
+  w.HTMLAnchorElement.prototype.click = function(){ assert.match(this.download, /^Masarlens-diagnostic-.*\.json$/); };
   w.fetch = async (raw, opts={}) => {
     const url = new URL(raw, origin);
     calls.push(url.href);

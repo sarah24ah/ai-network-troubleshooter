@@ -74,7 +74,7 @@ def _head(host: str, stream: ssl.SSLSocket, deadline: Deadline) -> int:
         try:
             with guard:
                 client.request("HEAD", "/", headers={
-                    "Host": host, "Connection": "close", "User-Agent": "AI-Network-Troubleshooter/1.0",
+                    "Host": host, "Connection": "close", "User-Agent": "Masarlens/1.0",
                 })
                 with client.getresponse() as response:
                     deadline.remaining()

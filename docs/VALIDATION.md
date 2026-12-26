@@ -1,6 +1,6 @@
-# Validation notes
+# Masarlens validation notes
 
-The starting point was [the original main revision](https://github.com/sarah24ah/ai-network-troubleshooter/tree/a050fcf975d8af4b67f7f7db6237f9fd3f3f9f49). All 32 original tests passed before adding the dashboard. The CLI, individual probes, analyzer, original tests and standalone lab server retain their original contents. The diagnostic runner gained an optional address policy for hosting.
+The starting point was [the original main revision](https://github.com/sarah24ah/ai-network-troubleshooter/tree/a050fcf975d8af4b67f7f7db6237f9fd3f3f9f49). All 32 original tests passed before adding the dashboard. The Masarlens rename updated the CLI, HTTP client name, report filenames and local lab name. The report format and diagnostic rules remain unchanged. The diagnostic runner gained an optional address policy for hosting.
 
 ## Automated coverage
 
