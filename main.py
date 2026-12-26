@@ -46,18 +46,18 @@ def save_report(report: dict, destination: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Collect DNS, TCP, TLS, and HTTP evidence for one website or local service."
+        description="Masarlens collects DNS, TCP, TLS, and HTTP evidence for one website or local service."
     )
     parser.add_argument("url", help="HTTP(S) URL or hostname; HTTPS is assumed when the scheme is omitted.")
     parser.add_argument("--timeout", type=_timeout, default=5.0, metavar="SECONDS",
                         help="Time budget for each stage, greater than 0 and at most 30 (default: 5).")
     parser.add_argument("--output", type=Path, metavar="FILE", help="JSON report filename; replaces this file if it exists.")
     args = parser.parse_args(argv)
-    print("Running read-only diagnostic checks (one target, direct connection)...", flush=True)
+    print("Masarlens is running read-only diagnostic checks (one target, direct connection)...", flush=True)
     try:
         report = run_diagnostics(args.url, args.timeout)
         destination = args.output or Path("reports") / (
-            datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8] + ".json"
+            datetime.now(timezone.utc).strftime("Masarlens-%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8] + ".json"
         )
         save_report(report, destination)
     except (ValueError, OSError) as exc:

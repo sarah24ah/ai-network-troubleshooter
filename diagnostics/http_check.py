@@ -42,7 +42,7 @@ def check_http(target: Target, address: dict, timeout: float) -> CheckResult:
             phase = "http_response"
             client.request("GET", target.request_path, headers={
                 "Host": target.authority,
-                "User-Agent": "AI-Network-Troubleshooter/0.1",
+                "User-Agent": "Masarlens/0.1",
                 "Accept": "*/*",
                 "Connection": "close",
             })

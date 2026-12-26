@@ -1,4 +1,4 @@
-# Windows setup
+# Masarlens on Windows
 
 This guide takes you from the GitHub files to your first diagnostic report. Use PowerShell for these commands. You do not need administrator access for the project commands, and you do not need to change PowerShell’s execution policy.
 

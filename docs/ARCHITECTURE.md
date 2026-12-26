@@ -1,4 +1,4 @@
-# How the troubleshooter works
+# How Masarlens works
 
 ## Purpose
 

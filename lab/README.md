@@ -1,4 +1,4 @@
-# Local troubleshooting lab
+# Masarlens local troubleshooting lab
 
 Run these commands from the project folder after creating the virtual environment.
 The lab binds to `127.0.0.1` and serves fixed responses. It does not expose your

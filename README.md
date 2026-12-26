@@ -1,10 +1,12 @@
-# AI Network Troubleshooter
+# Masarlens
 
 An educational Python project for investigating the question: **“Why can’t I open this website?”** It collects diagnostic evidence, identifies the step that failed, and recommends a useful next check.
 
-## Current version
+[Open Masarlens on Render](https://ai-network-troubleshooter-dfqf.onrender.com/) · [Browser edition](https://sarah24ah.github.io/ai-network-troubleshooter/) · [Dashboard source](https://github.com/sarah24ah/ai-network-troubleshooter/tree/cloud-dashboard)
 
-The phase-two command-line version performs DNS, TCP, TLS, and HTTP checks and saves a JSON report. It uses Python’s standard library, so no extra Python packages or API keys are required. Explanations currently come from diagnostic rules; an AI explanation layer and a visual interface are planned for later phases.
+## Command-line version
+
+The phase-two command-line version performs DNS, TCP, TLS, and HTTP checks and saves a JSON report. It uses Python’s standard library, so no extra Python packages or API keys are required. Explanations currently come from diagnostic rules; an AI explanation layer is planned for a later phase. The visual interface is available on the `cloud-dashboard` branch.
 
 Run it on the computer whose connection you want to investigate. Its results describe that computer’s direct network connection at the time of the test.
 
@@ -268,7 +270,7 @@ See [Architecture](docs/ARCHITECTURE.md) to understand the flow and the evidence
 - [x] Provide a local lab with reproducible HTTP faults and automated tests.
 - [ ] Run the tool on the intended Windows computer and record lab results.
 - [ ] Add AI explanations that refer to individual checks and flag missing evidence.
-- [ ] Add a simple visual interface.
+- [x] Add a visual interface on the `cloud-dashboard` branch.
 - [ ] Evaluate diagnoses against additional known faults and document the results.
 
 The next milestone is to run the local lab, compare each report with the known condition, and record any incorrect diagnosis or unsupported claim before adding AI-generated explanations.
