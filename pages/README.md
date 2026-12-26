@@ -9,6 +9,8 @@ The public dashboard runs in a browser. It does not run Flask, request login cre
 
 Use the desktop app for direct checks on a computer or the Flask app for approved server-side measurements.
 
+A clean load shows the placeholder `enter the link here`. Selecting a listed target still submits the selected name. The DNS and supported HTTPS requests run concurrently. Only successful measurements with enough evidence get a local ML timing estimate. The browser cannot read certificate expiry.
+
 ## Development
 
 From the project root run the following commands. Node and jsdom are only needed for the optional interaction tests.
@@ -17,9 +19,10 @@ From the project root run the following commands. Node and jsdom are only needed
 python3 pages/build.py
 npm install --no-save --no-package-lock --ignore-scripts jsdom@26
 node pages/test.cjs
+node --test pages/test-insights.cjs
 ```
 
-Publish only the ten files inside the generated `dist/` directory to the root of the `gh-pages` branch. In GitHub Pages settings choose **Deploy from a branch**, then **gh-pages** and **/ (root)**. The static dashboard uses relative paths so it can be hosted under the project URL.
+Publish only the eleven files inside the generated `dist/` directory to the root of the `gh-pages` branch. In GitHub Pages settings choose **Deploy from a branch**, then **gh-pages** and **/ (root)**. The static dashboard uses relative paths so it can be hosted under the project URL.
 
 ## Link the Python service
 

@@ -1,5 +1,6 @@
 """One verified HTTPS availability request to the root of a public website."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timezone
 import http.client as http
@@ -39,8 +40,12 @@ def _query(host: str, kind: str, deadline: Deadline) -> dict:
 
 def _resolve(host: str, deadline: Deadline) -> list[dict]:
     addresses = []
-    for kind, record_type, version in (("A", 1, 4), ("AAAA", 28, 6)):
-        reply = _query(host, kind, deadline)
+    # Two independent lookups share one time budget. Always validate both
+    # answer sets before connecting, in A then AAAA order, even if AAAA wins.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        answers = [pool.submit(_query, host, kind, deadline) for kind in ("A", "AAAA")]
+    for future, record_type, version in zip(answers, (1, 28), (4, 6)):
+        reply = future.result()
         if (not isinstance(reply, dict) or reply.get("Status") != 0 or reply.get("TC") is not False
                 or not isinstance(reply.get("Answer", []), list)):
             raise ValueError("Incomplete DNS answer")
@@ -96,7 +101,9 @@ def check_website(url: str, timeout: float, destinations: RunBudget) -> dict:
         deadline = Deadline(timeout)
         addresses = _resolve(target.host, deadline)
         checks.append(CheckResult("dns", "pass", deadline.elapsed_ms(), "Public hostname resolved",
-                                  {"resolver": "Google Public DNS", "address_count": len(addresses)}))
+                                  {"resolver": "Google Public DNS", "address_count": len(addresses),
+                                   "ipv4_count": sum(":" not in item["ip"] for item in addresses),
+                                   "ipv6_count": sum(":" in item["ip"] for item in addresses)}))
         selected = addresses[0]
         if not destinations.reserve(selected["ip"]):
             raise DestinationBusy
@@ -109,7 +116,8 @@ def check_website(url: str, timeout: float, destinations: RunBudget) -> dict:
             connection.settimeout(deadline.remaining())
             with context.wrap_socket(connection, server_hostname=target.host) as secure:
                 checks.append(CheckResult("tls", "pass", deadline.elapsed_ms(), "Certificate verified",
-                                          {"certificate_verified": True, "tls_version": secure.version()}))
+                                          {"certificate_verified": True, "tls_version": secure.version(),
+                                           "certificate_not_after": secure.getpeercert().get("notAfter")}))
                 deadline = Deadline(timeout)
                 status = _head(target.host, secure, deadline)
                 checks.append(CheckResult("http", "pass", deadline.elapsed_ms(), f"HEAD / returned HTTP {status}",

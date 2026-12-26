@@ -12,6 +12,16 @@ For approved sites the policy rebuilds an operator-selected URL. The shared runn
 
 Cloud JSON reports identify their source as `cloud`. They omit the runtime version and operating system. See the [deployment guide](CLOUD_SETUP.md) for rate limits, request controls and operational boundaries.
 
+## Timing model
+
+The dashboard runs a three-nearest-neighbours classifier in [timing.js](../web/timing.js). It stores 22 labelled synthetic server profiles and 14 browser profiles. The only inputs are nonnegative durations in milliseconds. Each feature is transformed with `log(1 + ms / 100)` before comparing squared Euclidean distances. All three neighbours must agree. A suggestion for a single stage also requires at least 500 ms and 1.8 times the next-longest stage. These are advisory settings chosen for this educational project.
+
+The server model uses DNS, TCP, TLS and HTTP. For approved sites the last two stages can include another connection. The browser model uses public DNS and the complete HTTPS request because browser TCP and TLS timings may be hidden or nested. These measurements overlap and should not be added together. Public checks run A and AAAA queries concurrently against the same deadline. Both answers must still pass validation. Browser HTTPS runs alongside public DNS only for its two fixed destinations.
+
+The classifier skips failures, partial measurements, demos, local lab cases and non-2xx responses. Some successful checks produce no estimate. Suggestions describe similar timing patterns, without establishing an outage, a cause or an SLA violation. No URLs, visitor identifiers or previous reports are used to train the model. No real-world accuracy has been established. Run `node --test pages/test-insights.cjs` to check held-out artificial examples and cases that should produce no suggestion.
+
+Certificate and HTTP timing notes are computed directly from measurements, separately from the model. A renewal reminder appears within 14 days of expiry. The header timing note flags runs that use at least 80% of the selected stage timeout.
+
 ## Local interfaces
 
 **Desktop dashboard.** [dashboard.py](../dashboard.py) serves the files in [web/](../web/) and runs a private copy of [lab/server.py](../lab/server.py). Both listen on separate loopback ports. The dashboard opens the default browser and prints its own address. The lab supplies controlled HTTP responses and serves no files.

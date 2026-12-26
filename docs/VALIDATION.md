@@ -10,7 +10,7 @@ Run the suite from the extracted project folder.
 py -3 -m unittest discover -s tests -v
 ```
 
-The full suite contains **79 tests**. Flask API tests need the optional cloud dependencies. The isolated HTTPS tests need the OpenSSL command. All requests use loopback services or controlled test doubles. The public test certificate and key in `tests/fixtures/` are exclusively for local automated tests. Never import them into your system trust store.
+The full suite contains **82 tests**. Flask API tests need the optional cloud dependencies. The isolated HTTPS tests need the OpenSSL command. All requests use loopback services or controlled test doubles. The public test certificate and key in `tests/fixtures/` are exclusively for local automated tests. Never import them into your system trust store.
 
 ### Observed local results
 

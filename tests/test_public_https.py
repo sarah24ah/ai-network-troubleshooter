@@ -30,6 +30,17 @@ def answer(kind=1, data=IP):
 EMPTY = {"Status": 0, "TC": False}
 
 
+def dns_replies(replies):
+    """Return each family by name, independent of worker scheduling."""
+    def lookup(host, kind, deadline):
+        index = 0 if kind == "A" else 1
+        reply = replies[index] if index < len(replies) else EMPTY
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+    return lookup
+
+
 class PublicPolicyTests(unittest.TestCase):
     def test_scope_depends_on_exact_operator_list(self):
         self.assertEqual(cloud_target("HTTPS://WWW.Example.com:443/", (), True),
@@ -79,7 +90,7 @@ class PublicPolicyTests(unittest.TestCase):
     def test_mixed_addresses_stop_all_connections(self):
         for replies in ([answer(), answer(28, "fc00::1")], [answer(1, "169.254.169.254"), EMPTY],
                         [answer(1, "127.0.0.1"), answer(28, "2606:4700:4700::1111")]):
-            with self.subTest(replies=replies), patch("public_https._query", side_effect=replies), \
+            with self.subTest(replies=replies), patch("public_https._query", side_effect=dns_replies(replies)), \
                     patch("public_https.open_connection") as connect:
                 with self.assertRaises(BlockedTarget):
                     check_website(HOST, 2, RunBudget())
@@ -89,7 +100,7 @@ class PublicPolicyTests(unittest.TestCase):
         for replies in ([answer(), {**EMPTY, "TC": True}], [answer(), {"Status": 2}],
                         [answer(), answer(1, IP)], [answer(), TimeoutError()],
                         [EMPTY, EMPTY], [answer(), answer(28, "malformed")], [None]):
-            with self.subTest(replies=replies), patch("public_https._query", side_effect=replies), \
+            with self.subTest(replies=replies), patch("public_https._query", side_effect=dns_replies(replies)), \
                     patch("public_https.open_connection") as connect:
                 report = check_website(HOST, 2, RunBudget())
                 connect.assert_not_called()
@@ -97,7 +108,7 @@ class PublicPolicyTests(unittest.TestCase):
                 self.assertNotIn(IP, json.dumps(report))
 
     def test_timeout_stops_dependent_checks(self):
-        with patch("public_https._query", side_effect=[answer(), EMPTY]), \
+        with patch("public_https._query", side_effect=dns_replies([answer(), EMPTY])), \
                 patch("public_https.open_connection", side_effect=TimeoutError("sensitive detail")), \
                 patch("public_https._head") as head:
             report = check_website(HOST, 2, RunBudget())
@@ -139,7 +150,7 @@ class PublicAPITests(unittest.TestCase):
             public.assert_not_called()
 
     def test_restricted_answer_does_not_leak(self):
-        with patch("public_https._query", side_effect=[answer(), answer(28, "::1")]), \
+        with patch("public_https._query", side_effect=dns_replies([answer(), answer(28, "::1")])), \
                 patch("public_https.open_connection") as connect:
             result = self.post(HOST)
             self.assertEqual(result.status_code, 403)
@@ -147,7 +158,7 @@ class PublicAPITests(unittest.TestCase):
             connect.assert_not_called()
 
     def test_aliases_share_one_destination_limit(self):
-        with patch("public_https._query", side_effect=[answer(), EMPTY] * 4), \
+        with patch("public_https._query", side_effect=dns_replies([answer(), EMPTY])), \
                 patch("public_https.open_connection", side_effect=TimeoutError()) as connect:
             for i in range(3):
                 self.assertEqual(self.post(f"h{i}." + HOST).status_code, 200)
@@ -191,7 +202,7 @@ class PublicAPITests(unittest.TestCase):
                     return socket.create_connection(server.server_address, deadline.remaining())
 
                 try:
-                    with patch("public_https._query", side_effect=[answer(), EMPTY] * 2) as query, \
+                    with patch("public_https._query", side_effect=dns_replies([answer(), EMPTY])) as query, \
                             patch("public_https.open_connection", side_effect=connect) as route, \
                             patch("ssl.create_default_context", return_value=trust):
                         report = self.post(HOST).get_json()
@@ -199,7 +210,12 @@ class PublicAPITests(unittest.TestCase):
                 finally:
                     server.shutdown()
                     thread.join(timeout=2)
-        self.assertEqual([c.args[1] for c in query.call_args_list], ["A", "AAAA"] * 2)
+        self.assertEqual(query.call_count, 4)
+        for i in (0, 2):
+            self.assertCountEqual([c.args[1] for c in query.call_args_list[i:i+2]], ["A", "AAAA"])
+        self.assertEqual(report["checks"][0]["evidence"]["ipv4_count"], 1)
+        self.assertEqual(report["checks"][0]["evidence"]["ipv6_count"], 0)
+        self.assertTrue(report["checks"][2]["evidence"]["certificate_not_after"])
         self.assertEqual(route.call_count, 2)
         self.assertEqual(len(requests), 1)
         method, path, headers = requests[0]

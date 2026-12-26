@@ -20,7 +20,7 @@ def build(cloud_origin=None):
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
     web = ROOT / "web"
-    shared = {"mark.svg", "style.css", "app.js", "signal-v1.mp4", "signal-poster.webp", "http-code.png"}
+    shared = {"mark.svg", "style.css", "app.js", "timing.js", "signal-v1.mp4", "signal-poster.webp", "http-code.png"}
     for asset in shared:
         shutil.copyfile(web / asset, out / asset)
     shutil.copyfile(ROOT / "pages/browser.js", out / "browser.js")

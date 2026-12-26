@@ -146,8 +146,6 @@ function configureDashboard() {
     }
     $("location").textContent = "Browser edition · Rule-based analysis";
     $("target-label").textContent = "Public hostname";
-    $("target").placeholder = pages.siteHost;
-    $("target").value = pages.siteHost;
     $("target").maxLength = 265;
     $("approved-hosts").replaceChildren(...pages.targets.map(name=>new Option(name,name)));
     $("timeout").replaceChildren(new Option("2 sec","2"),new Option("5 sec","5"),new Option("10 sec","10"));
@@ -175,8 +173,6 @@ function configureDashboard() {
   editionLink("https://sarah24ah.github.io/ai-network-troubleshooter/", "Open browser checks",
     "Look up another public hostname or test from this browser.");
   $("target-label").textContent = "Approved hostname";
-  $("target").placeholder = config.hosts[0] || "No hosts configured";
-  $("target").value = config.hosts.includes("sarah24ah.github.io") ? "sarah24ah.github.io" : (config.hosts[0] || "");
   $("target").maxLength = 300;
   $("timeout").replaceChildren(new Option("2 sec", "2"), new Option("5 sec", "5"));
   $("timeout").value = "5";
@@ -194,7 +190,6 @@ function configureDashboard() {
   $("guide-privacy").textContent = "The server receives the approved hostname and timeout. The hosting provider may log request metadata. Report history stays in this tab until you refresh or clear it. Review addresses before sharing exports.";
   if (config.publicHttps) {
     $("target-label").textContent = "Public hostname";
-    $("target").placeholder = "example.com";
     $("hint").textContent = "Enter a public domain for HTTPS checks. Public lookups use Google DNS.";
     $("lab-intro").textContent = config.hosts.length
       ? "Select a site for detailed diagnostics of its listed HTTPS page."
@@ -240,6 +235,38 @@ function stageTag(check) {
   return tag("pass", icon("check"), "Passed");
 }
 
+function extraChecks(c, report) {
+  if (!report || c.status !== "pass") return [];
+  const e = c.evidence;
+  const notes = [];
+  if (c.name === "dns" && e.source !== "ip_literal") {
+    const counts = ["IPv4", "IPv6"].map(family => {
+      const count = e[family.toLowerCase() + "_count"] ??
+        e.addresses?.filter(a => a.family === family).length;
+      const result = e.results?.find(item => item.family === family);
+      if (result && result.status !== 0) return family + " unavailable";
+      return Number.isInteger(count) ? family + " · " + count : null;
+    });
+    if (counts.every(Boolean)) notes.push("Addresses returned · " + counts.join(" / "));
+  }
+  if (c.name === "tls" && e.certificate_verified && e.certificate_not_after) {
+    const remaining = Date.parse(e.certificate_not_after) - Date.parse(report.started_at);
+    if (Number.isFinite(remaining) && remaining >= 0) {
+      const days = Math.floor(remaining / 86400000);
+      const period = days < 1 ? "less than one day" : days + (days === 1 ? " day" : " days");
+      notes.push("Certificate lifetime at check time · " + period + " left." +
+        (remaining <= 14 * 86400000 ? " Check the renewal schedule." : ""));
+    }
+  }
+  if (c.name === "http" && report.timeout_seconds_per_stage > 0 && Number.isFinite(c.duration_ms)) {
+    const used = c.duration_ms / (1000 * report.timeout_seconds_per_stage);
+    notes.push("Response headers took " + time(c.duration_ms) + " of the " +
+      report.timeout_seconds_per_stage + " s limit." +
+      (used >= 0.8 ? " Close to the time limit. Repeat the check to compare." : " Page rendering was not measured."));
+  }
+  return notes;
+}
+
 function checkRow(name, c) {
   let [symbol, title, subtitle, help] = stages[name];
   if (isCloud() && config.publicHttps && !demo && (!shown || shown.scope === "public_https")) {
@@ -261,6 +288,7 @@ function checkRow(name, c) {
   const detail = el("div", "detail", el("p", "", help));
   if (c && c.status !== "skipped") {
     if (c.summary !== describe(c)) detail.append(el("p", "", c.summary));
+    for (const note of extraChecks(c, shown)) detail.append(el("p", "", note));
     if (c.error) detail.append(el("p", "", "Error code · " + c.error));
     detail.append(el("pre", "", JSON.stringify(c.evidence, null, 2)));
   }
@@ -297,8 +325,10 @@ function renderAdvice(report) {
   $("advice").replaceChildren(head, body);
   if (running) {
     head.append(el("h3", "", icon("spin"), "Running diagnostics"));
-    body.append(el("p", "", "Waiting for evidence from " + (isCloud() ? "the hosting server" : "this computer") + ". Each stage gets up to " +
-      $("timeout").value + " seconds. Dependent checks may be skipped."));
+    body.append(el("p", "", inBrowser()
+      ? "Waiting for public DNS and any supported HTTPS response from this browser."
+      : "Waiting for evidence from " + (isCloud() ? "the hosting server" : "this computer") +
+        ". Each stage gets up to " + $("timeout").value + " seconds. Dependent checks may be skipped."));
     return;
   }
   if (!report && inBrowser()) {
@@ -343,6 +373,9 @@ function renderAdvice(report) {
     tag(ok ? "pass" : error ? "fail" : "warn", ok ? (report.scope === "public_dns_only" ? "Resolved" : "Reachable") : "Needs attention"));
   const title = finding.title || (code === 503 ? "Service unavailable" : titles[finding.code] || "Review the evidence");
   body.append(el("h4", "", title), el("p", "", finding.message));
+  // Display estimates separately. Neither the report nor its export is modified.
+  const estimate = globalThis.masarlensTiming?.(report);
+  if (estimate) body.append(el("p", "timing-note", "ML timing estimate · " + estimate.summary));
   const steps = el("ol", "steps");
   if (report.source === "local_lab") {
     const labNote = {
@@ -358,6 +391,7 @@ function renderAdvice(report) {
     }
   }
   for (const f of report.findings) steps.append(el("li", "", f.next_step));
+  if (estimate?.next) steps.append(el("li", "", estimate.next));
   if (steps.children.length === 1) {
     const check = finding.evidence_ids[0];
     let next = "Repeat the check after any change and compare both results in History.";
@@ -413,7 +447,7 @@ function markPrevious() {
     render();
   }
 }
-$("target").oninput = markPrevious;
+$("target").oninput = () => { showError(); markPrevious(); };
 $("timeout").onchange = markPrevious;
 
 function cloudHostname(value) {
@@ -460,11 +494,24 @@ $("form").onsubmit = async event => {
         headers: {"Content-Type": "application/json", "X-Dashboard-Token": config.token},
         body: JSON.stringify({target, timeout}),
       });
+      if (response.status === 429) {
+        const seconds = Number(response.headers.get("Retry-After"));
+        return showError(seconds > 0 && seconds <= 120
+          ? "The service is busy. Try again in " + seconds + " seconds."
+          : "The service is busy. Try again shortly.");
+      }
+      if (response.status === 403 && !response.headers.get("Content-Type")?.includes("application/json")) {
+        return showError("The request was declined. Refresh the dashboard and try again.");
+      }
       result = await response.json();
       if (response.ok && isCloud() && result.source !== "cloud") {
         return showError("The server returned an unexpected report. Refresh and retry.");
       }
       if (!response.ok) return showError(result.error || "The test could not start.");
+    }
+    if (!Array.isArray(result?.checks) || !Array.isArray(result.findings) || !result.findings.length ||
+        !result.target?.host || !Object.keys(stages).every(name => result.checks.some(c => c?.name === name && c.evidence))) {
+      return showError("The result was incomplete. Refresh the dashboard and try again.");
     }
     liveReport = result;
     historyItems.unshift(result);

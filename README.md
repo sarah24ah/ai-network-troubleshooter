@@ -8,6 +8,12 @@ Project by [@sarah24ah](https://github.com/sarah24ah) · [Open the browser dashb
 
 Explanations come from transparent rules in [analyzer/rules.py](analyzer/rules.py). This version does not call a language model. All interface assets are bundled, and you can use the local lab offline.
 
+## Timing and connection details
+
+The search box opens empty. Enter a public hostname or choose a listed target. Expand a result to inspect IPv4 and IPv6 counts, the remaining certificate lifetime and the time used to receive headers. Each detail appears only when the test can measure it.
+
+For successful HTTPS checks, a small [machine learning model](web/timing.js) compares stage durations with labelled synthetic examples. It can suggest a step to investigate. The model runs in the browser and never trains on visitor traffic. A timing estimate does not change a measured finding, an HTTP status or the exported JSON. See [model limits and tests](docs/ARCHITECTURE.md#timing-model).
+
 ## GitHub Pages edition
 
 The [browser edition](pages/README.md) supports live public DNS queries using Google Public DNS. It also checks HTTPS response headers for the published project and the GitHub API. TCP and TLS timings appear only when available. Demo scenarios are separate from browser measurements. Browser exports use the source `browser`.

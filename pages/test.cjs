@@ -62,6 +62,13 @@ async function test() {
   assert.equal($("scenario").options.length, 6);
   assert.equal(calls.length, 1);
   $("live").click();
+  assert.equal($("target").value, "");
+  assert.equal($("target").placeholder, "enter the link here");
+  assert.equal($("target").validity.valueMissing, true);
+  $("run").click();
+  await wait();
+  assert.equal(calls.length, 1);
+  $("target").value = "portfolio.github.io";
   $("run").click();
   await wait();
   assert.equal($("source").textContent, "Live · Browser");
@@ -96,6 +103,8 @@ async function test() {
   $("expand").click();
   assert.equal(w.document.querySelectorAll("details[open]").length,4);
   $("clear").click();
+  assert.equal($("target").value, "");
+  assert.equal($("target").placeholder, "enter the link here");
   assert.equal($("export").hidden,true);
   status=0;
   w.performance.getEntriesByName = () => [{startTime:1000000,initiatorType:"fetch",

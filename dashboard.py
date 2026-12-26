@@ -24,6 +24,7 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
+    "/timing.js": ("timing.js", "text/javascript"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
     "/signal-v1.mp4": ("signal-v1.mp4", "video/mp4"),
     "/signal-poster.webp": ("signal-poster.webp", "image/webp"),
